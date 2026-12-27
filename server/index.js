@@ -201,12 +201,12 @@ app.post("/api/uploads", avatarUpload.single("file"), async (req, res) => {
   }
 });
 
-app.get("*", (req, res, next) => {
+app.get("/{*splat}", (req, res, next) => {
   if (req.path.startsWith("/api") || req.path.startsWith("/uploads")) {
     next();
     return;
   }
-  res.sendFile(path.join(distDir, "index.html"));
+  res.sendFile("index.html", { root: distDir });
 });
 
 const start = async () => {

@@ -1,15 +1,16 @@
 import { Component, useEffect, useMemo, useRef, useState } from "react";
-import ReactFlow, {
+import {
   Background,
   BaseEdge,
   ControlButton,
   Controls,
   Handle,
   Position,
+  ReactFlow,
   ReactFlowProvider,
   getSmoothStepPath,
   useReactFlow,
-} from "reactflow";
+} from "@xyflow/react";
 import {
   FaBirthdayCake,
   FaClock,
@@ -30,7 +31,7 @@ import {
   FaTrash,
   FaUserPlus,
 } from "react-icons/fa";
-import "reactflow/dist/style.css";
+import "@xyflow/react/style.css";
 import "./App.css";
 import {
   PERSON_FIELDS,
@@ -1057,6 +1058,7 @@ const FlowCanvas = ({
   dataModeTooltip,
   dataModeIcon,
   onOpenModeInfo,
+  theme,
 }) => {
   const { fitView, setCenter } = useReactFlow();
   const nodeTypes = useMemo(
@@ -1096,6 +1098,7 @@ const FlowCanvas = ({
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView
+        forceColorMode={theme}
         nodesConnectable={false}
         onNodeClick={(_event, node) => {
           if (node.type === "person") {
@@ -1825,6 +1828,7 @@ const App = () => {
               dataModeTooltip={dataModeTooltip}
               dataModeIcon={dataModeIcon}
               onOpenModeInfo={() => setIsModeInfoOpen(true)}
+              theme={theme}
             />
           </ReactFlowProvider>
         </TreeErrorBoundary>

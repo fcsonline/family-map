@@ -66,6 +66,11 @@
   z-index: 6;
 }
 
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: #b1b1b7;
+}
+
 .react-flow__controls-button svg {
   width: 16px;
   height: 16px;

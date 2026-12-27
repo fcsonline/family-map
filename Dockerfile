@@ -1,4 +1,4 @@
-FROM node:22.12-alpine AS build
+FROM node:26.13-alpine AS build
 WORKDIR /app
 RUN apk add --no-cache python3 make g++
 COPY package*.json ./
@@ -12,7 +12,7 @@ ENV VITE_DATA_MODE=$VITE_DATA_MODE
 ENV VITE_GIT_COMMIT=$VITE_GIT_COMMIT
 RUN npm run build
 
-FROM node:22.12-alpine
+FROM node:26.13-alpine
 WORKDIR /app
 RUN apk add --no-cache python3 make g++
 ENV NODE_ENV=production
