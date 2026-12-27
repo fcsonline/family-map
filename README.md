@@ -4,13 +4,23 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 
 ## Features
 
-- Local IndexedDB mode with CSV import/export.
-- Self-hosted API mode backed by SQLite and uploads.
-- Editor for adding, editing, and deleting people.
-- Search with keyboard navigation and live match highlighting.
-- Settings for locale, theme, and warning visibility (saved to localStorage).
-- Printable layout with fit-to-view controls.
-- Optional info modal for rich biographies.
+- Family tree with one card per person. The bar on each card shows when they lived, on the same scale for everyone.
+- Person panel with dates, description, photos, family and a timeline of their life. Every person has their own address (`#/person/<id>`).
+- Photos for each person, with tagged faces. Click a tag to go to that person.
+- Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). To add events, edit `src/events.js`.
+- Time travel: move through the years to see who was alive and what happened.
+- Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
+- Quick ways to add a father, mother, sibling or child from someone's panel.
+- English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
+- CSV import/export and printing.
+- Data kept in the browser, or on your own server (SQLite and files).
+
+### Keyboard
+
+- `/` or `Ctrl+K`: search
+- `e`: edit the open person
+- `Ctrl+Enter`: save a description
+- `Esc`: close the open panel or dialog
 
 ## Local development
 
@@ -29,7 +39,7 @@ npm run server
 
 ### Cloud mode (`VITE_DATA_MODE=cloud`, default)
 
-- Storage: IndexedDB in the current browser profile.
+- Storage: IndexedDB in the current browser profile, photos included.
 - Sync: none; data stays on that browser/device.
 - CSV: import and export are handled fully in the browser.
 - Best for: offline or single-user usage.
@@ -46,7 +56,7 @@ npm run server
 - `VITE_API_BASE_URL` sets the API base URL prefix. It is joined with `VITE_BASE_PATH` for relative paths; leave empty to use same-origin under the app base path.
 - `VITE_BASE_PATH` sets the build base path when serving the app from a subpath (example: `/family-map/`). Use `relative` to emit relative asset URLs.
 - `ALLOWED_ORIGINS` (API server, runtime) is a comma-separated list of other websites allowed to call the API, such as `https://family.example.com`. Only needed when the UI is served from a different origin than the API; by default other websites are blocked. Behind a reverse proxy over plain HTTP, forward the original `Host` (or `X-Forwarded-Host`) header, or list your address here.
-- `VITE_GIT_COMMIT` sets the commit shown in the Data modes dialog; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
+- `VITE_GIT_COMMIT` sets the commit shown under "Where data is stored"; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
 
 Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are not supported here.
 
@@ -55,6 +65,15 @@ Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are n
 - Cloud mode imports into IndexedDB and exports from the browser.
 - Files with missing `id`/`name` columns, missing or repeated IDs, or unbalanced quotes are rejected and your current data is kept.
 - Self-hosted mode uploads the CSV to the server and downloads from `/api/export`.
+
+- CSV files do not contain photos. Importing keeps the stored photos; their tags reappear for people with the same ID.
+- To back up photos in self-hosted mode, copy the whole `/data` folder.
+
+## Tests
+
+```bash
+npm test
+```
 
 ## Docker
 

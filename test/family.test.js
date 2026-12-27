@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { normalizePerson, parsePeopleCsv } from "../shared/people.js";
+import { normalizePhotoDetails } from "../shared/photos.js";
+import { historyBetween, lifeEvents, LOCALES, REGIONS } from "../src/events.js";
+import { buildFamily, searchPeople } from "../src/family.js";
+import { CARD, layoutFamily } from "../src/familyLayout.js";
+import { messages } from "../src/i18n.js";
+import { familyStats } from "../src/stats.js";
+
+const person = (id, extra = {}) => normalizePerson({ id, name: id, ...extra });
+const sample = buildFamily(parsePeopleCsv(readFileSync("public/people.csv", "utf8")));
+const remarried = buildFamily([
+  person("dad", { birth_day: "1940-01-01" }),
+  person("mum"),
+  person("second"),
+  person("ann", { father: "dad", mother: "mum", birth_day: "1965-01-01" }),
+  person("ben", { father: "dad", mother: "second", birth_day: "1980-01-01" }),
+  person("cat", { father: "dad", birth_day: "1990-01-01" }),
+  person("loner"),
+]);
+
+test("the tree never overlaps cards and keeps children below their parents", () => {
+  for (const family of [sample, remarried]) {
+    const { positions } = layoutFamily(family);
+    assert.equal(positions.size, family.people.length);
+    const cards = [...positions.values()];
+    cards.forEach((a, index) =>
+      cards.slice(index + 1).forEach((b) =>
+        assert.ok(
+          Math.abs(a.x - b.x) >= CARD.width || Math.abs(a.y - b.y) >= CARD.height,
+          "cards overlap",
+        ),
+      ),
+    );
+    family.people.forEach((child) =>
+      [child.father, child.mother].forEach((id) => {
+        if (positions.has(id)) assert.ok(positions.get(id).y < positions.get(child.id).y);
+      }),
+    );
+  }
+});
+
+test("records that point at themselves do not break the tree", () => {
+  const loop = buildFamily([
+    person("a", { father: "b" }),
+    person("b", { father: "a" }),
+    person("c", { father: "c", mother: "ghost" }),
+  ]);
+  assert.equal(layoutFamily(loop).positions.size, 3);
+  assert.ok(loop.issues.some((issue) => issue.role === "mother"));
+  loop.descendantsOf("a");
+});
+
+test("relatives include half-siblings and every partner", () => {
+  const ids = (list) => list.map((entry) => entry.id).sort();
+  assert.deepEqual(ids(remarried.relativesOf("ann").siblings), ["ben", "cat"]);
+  assert.deepEqual(ids(remarried.relativesOf("dad").partners), ["mum", "second"]);
+  assert.deepEqual(ids(remarried.relativesOf("dad").children), ["ann", "ben", "cat"]);
+});
+
+test("search ignores accents and capitals", () => {
+  const people = [person("1", { name: "Núria Solé" }), person("2", { name: "Joan" })];
+  assert.deepEqual(searchPeople(people, "nuria so").map((entry) => entry.id), ["1"]);
+});
+
+test("a life only includes what happened while the person lived", () => {
+  const family = buildFamily([
+    person("a", { birth_day: "1930-05-01", death_day: "1970-02-01" }),
+    person("b", { father: "a", birth_day: "1955-01-01" }),
+    person("c", { father: "a", birth_day: "1975-01-01" }),
+  ]);
+  const events = lifeEvents(family.byId.get("a"), family, REGIONS, "en-US");
+  assert.equal(events[0].kind, "born");
+  assert.equal(events.at(-1).kind, "died");
+  assert.deepEqual(
+    events.filter((event) => event.kind === "childBorn").map((event) => event.person.id),
+    ["b"],
+  );
+  const titles = events.map((event) => event.title);
+  assert.ok(titles.includes("First people on the Moon"));
+  assert.ok(!titles.includes("Barcelona Olympic Games"));
+  assert.ok(!titles.includes("The Titanic sinks"));
+});
+
+test("every text and event exists in all languages", () => {
+  Object.entries(messages).forEach(([key, texts]) => {
+    assert.equal(texts.length, LOCALES.length, key);
+    const variables = texts.map((text) => (text.match(/\{\w+\}/g) || []).sort().join());
+    assert.equal(new Set(variables).size, 1, key);
+    assert.ok(texts.every(Boolean), key);
+  });
+  LOCALES.forEach((locale) =>
+    historyBetween(0, 3000, REGIONS, locale).forEach((event) => assert.ok(event.title)),
+  );
+});
+
+test("photo tags are kept inside the picture, one per person", () => {
+  const { tags } = normalizePhotoDetails({
+    tags: [
+      { person_id: "a", box: { x: 0.9, y: -1, w: 0.5, h: 0.2 } },
+      { person_id: "a", box: null },
+      { person_id: "" },
+    ],
+  });
+  assert.equal(tags.length, 1);
+  if (tags[0].box) {
+    const { x, y, w, h } = tags[0].box;
+    assert.ok(x >= 0 && y >= 0 && x + w <= 1.0001 && y + h <= 1.0001);
+  }
+});
+
+test("family stats add up", () => {
+  const family = buildFamily([
+    person("old", { name: "Joan A", birth_day: "1900-06-01", death_day: "1980-05-01", birth_place: "Vic" }),
+    person("kid", { name: "joan B", father: "old", birth_day: "1925-01-01", death_day: "1985-01-01", birth_place: "vic" }),
+    person("now", { name: "Pau", father: "kid", mother: "mum", birth_day: "1990-01-01", info: "x" }),
+    person("mum", { name: "Mar" }),
+  ]);
+  const tag = (id) => ({ person_id: id, box: null });
+  const stats = familyStats(family, [
+    { tags: [tag("now"), tag("kid")] },
+    { tags: [tag("now")] },
+    { tags: [tag("gone")] },
+  ]);
+  assert.deepEqual(
+    [stats.people, stats.living, stats.generations, stats.couples, stats.photos],
+    [4, 1, 3, 1, 2],
+  );
+  assert.equal(stats.averageAge, 70); // 79 and 60
+  assert.equal(stats.longestLife.person.id, "old");
+  assert.deepEqual([stats.mostPhotographed.person.id, stats.mostPhotographed.count], ["now", 2]);
+  assert.equal(stats.decades.length, 10);
+  assert.deepEqual(stats.places, [{ label: "Vic", count: 2 }]);
+  assert.deepEqual(stats.names, [{ label: "Joan", count: 2 }]);
+  assert.equal(stats.missing.description.length, 3);
+
+  const empty = familyStats(buildFamily([]), []);
+  assert.deepEqual([empty.people, empty.generations, empty.decades.length], [0, 0, 0]);
+  const loop = buildFamily([person("a", { father: "b" }), person("b", { father: "a" })]);
+  assert.ok(familyStats(loop, []).generations > 0);
+});

@@ -1,0 +1,412 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  LuCalendarHeart,
+  LuImagePlus,
+  LuMapPin,
+  LuPencil,
+  LuPlus,
+  LuX,
+} from "react-icons/lu";
+import { mediaUrl } from "../config";
+import { formatDate, getAgeYears, getLife } from "../dates";
+import { lifeEvents } from "../events";
+import { useApp } from "../ui";
+import { Avatar, LifeBar, PersonChip } from "./Common";
+
+const Description = ({ person }) => {
+  const { t, savePerson, setDirty, notify } = useApp();
+  const [draft, setDraft] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const isDirty = draft !== null && draft.trim() !== person.info;
+  useEffect(() => {
+    setDirty(isDirty);
+    return () => setDirty(false);
+  }, [isDirty, setDirty]);
+
+  const save = async () => {
+    if (!isDirty) {
+      setDraft(null);
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await savePerson({ ...person, info: draft });
+      setDraft(null);
+    } catch {
+      notify(t("saveFailed"), "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (draft === null && !person.info) {
+    return (
+      <button type="button" className="add-row" onClick={() => setDraft("")}>
+        <LuPencil />
+        {t("descriptionAdd")}
+      </button>
+    );
+  }
+  return (
+    <section className="section">
+      <div className="section-title">
+        <h3>{t("description")}</h3>
+        {draft === null && (
+          <button type="button" className="text-button" onClick={() => setDraft(person.info)}>
+            {t("edit")}
+          </button>
+        )}
+      </div>
+      {draft === null ? (
+        <div className="prose">
+          {person.info.split(/\n\s*\n/).map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
+      ) : (
+        <div className="description-editor">
+          <textarea
+            autoFocus
+            rows={7}
+            aria-label={t("description")}
+            placeholder={t("descriptionPlaceholder")}
+            value={draft}
+            disabled={isSaving}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) save();
+              if (event.key === "Escape" && !isDirty) {
+                event.stopPropagation();
+                setDraft(null);
+              }
+            }}
+          />
+          <div className="button-row">
+            <button type="button" className="button" onClick={() => setDraft(null)}>
+              {t("cancel")}
+            </button>
+            <button
+              type="button"
+              className="button is-primary"
+              disabled={isSaving}
+              onClick={save}
+            >
+              {isSaving ? t("saving") : t("save")}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+const Relatives = ({ person }) => {
+  const { t, family, selectPerson, startAdding } = useApp();
+  const { father, mother, partners, siblings, children } = family.relativesOf(person.id);
+  const parents = [father, mother].filter(Boolean);
+  const role = family.parentRoleOf(person.id);
+
+  const addParent = (key, parentRole) => (
+    <button
+      type="button"
+      className="add-row"
+      onClick={() => startAdding({}, { childId: person.id, role: parentRole })}
+    >
+      <LuPlus />
+      {t(key)}
+    </button>
+  );
+  const addChild = () => {
+    const mine = role || "father";
+    const other = partners.length === 1 ? partners[0].id : "";
+    startAdding({ [mine]: person.id, [mine === "father" ? "mother" : "father"]: other });
+  };
+  const group = (key, list, extra) =>
+    (list.length > 0 || extra) && (
+      <div className="relatives">
+        <h4>{t(key)}</h4>
+        <div className="relatives-list">
+          {list.map((relative) => (
+            <PersonChip
+              key={relative.id}
+              person={relative}
+              onClick={() => selectPerson(relative.id)}
+            />
+          ))}
+          {extra}
+        </div>
+      </div>
+    );
+
+  return (
+    <section className="section">
+      <div className="section-title">
+        <h3>{t("family")}</h3>
+      </div>
+      {group(
+        "parents",
+        parents,
+        (!person.father || !person.mother) && (
+          <div className="add-pair">
+            {!person.father && addParent("addFather", "father")}
+            {!person.mother && addParent("addMother", "mother")}
+          </div>
+        ),
+      )}
+      {group("partners", partners)}
+      {group(
+        "siblings",
+        siblings,
+        parents.length > 0 && (
+          <button
+            type="button"
+            className="add-row"
+            onClick={() => startAdding({ father: person.father, mother: person.mother })}
+          >
+            <LuPlus />
+            {t("addSibling")}
+          </button>
+        ),
+      )}
+      {group(
+        "children",
+        children,
+        <button type="button" className="add-row" onClick={addChild}>
+          <LuPlus />
+          {t("addChild")}
+        </button>,
+      )}
+    </section>
+  );
+};
+
+const Photos = ({ person, photos, upload, onAdd, onOpen }) => {
+  const { t, family } = useApp();
+  return (
+    <section className="section">
+      <div className="section-title">
+        <h3>{t("photos")}</h3>
+        {photos.length > 0 && (
+          <button type="button" className="text-button" onClick={onAdd}>
+            {t("addPhotos")}
+          </button>
+        )}
+      </div>
+      {photos.length > 0 ? (
+        <div className="photo-grid">
+          {photos.map((photo) => {
+            const box = photo.tags.find((tag) => tag.person_id === person.id)?.box;
+            const names = photo.tags
+              .map((tag) => family.byId.get(tag.person_id)?.name)
+              .filter(Boolean)
+              .join(", ");
+            return (
+              <button
+                key={photo.id}
+                type="button"
+                className="photo-thumb"
+                onClick={() => onOpen(photo.id)}
+                aria-label={`${t("photoOpen")}: ${photo.caption || names}`}
+              >
+                <img
+                  src={mediaUrl(photo.thumb_url)}
+                  alt=""
+                  loading="lazy"
+                  style={
+                    box && {
+                      objectPosition: `${(box.x + box.w / 2) * 100}% ${(box.y + box.h / 2) * 100}%`,
+                    }
+                  }
+                />
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        !upload && (
+          <button type="button" className="drop-zone" onClick={onAdd}>
+            <LuImagePlus />
+            {t("photosEmpty")}
+          </button>
+        )
+      )}
+      {upload && (
+        <p className="upload-status" role="status">
+          {t("photosUploading", upload)}
+        </p>
+      )}
+    </section>
+  );
+};
+
+const Life = ({ person }) => {
+  const { t, family, locale, regions, selectPerson } = useApp();
+  const [filter, setFilter] = useState("lifeAll");
+  const events = useMemo(
+    () => lifeEvents(person, family, regions, locale),
+    [person, family, regions, locale],
+  );
+  const shown = events.filter(
+    (event) =>
+      filter === "lifeAll" || (event.kind === "history") === (filter === "lifeHistory"),
+  );
+  const describe = (event) => {
+    if (event.kind === "history") return event.title;
+    if (event.kind === "born") {
+      return person.birth_place ? t("bornIn", { place: person.birth_place }) : t("born");
+    }
+    if (event.kind === "died") return t("died");
+    return (
+      <button type="button" className="link-button" onClick={() => selectPerson(event.person.id)}>
+        {t(event.kind, { name: event.person.name })}
+      </button>
+    );
+  };
+  const ageOf = (event) => {
+    if (event.kind === "born") return "";
+    return event.endAge !== null && event.endAge > event.age
+      ? t("ageRange", { from: event.age, to: event.endAge })
+      : t("age", { age: event.age });
+  };
+
+  return (
+    <section className="section">
+      <div className="section-title">
+        <h3>{t("life")}</h3>
+      </div>
+      {events.length === 0 ? (
+        <p className="quiet">{t("lifeNeedsBirth")}</p>
+      ) : (
+        <>
+          <div className="segments" role="group" aria-label={t("life")}>
+            {["lifeAll", "lifeFamily", "lifeHistory"].map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                {t(key)}
+              </button>
+            ))}
+          </div>
+          <ol className="life">
+            {shown.map((event, index) => (
+              <li key={index} className={event.kind === "history" ? "is-history" : "is-family"}>
+                <span className="life-year">
+                  {event.endYear ? `${event.year}–${String(event.endYear).slice(2)}` : event.year}
+                </span>
+                <span className="life-what">
+                  {describe(event)}
+                  {" "}
+                  <span className="life-age">{ageOf(event)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+};
+
+export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhoto }) => {
+  const { t, locale, addPhotos, uploads } = useApp();
+  const fileRef = useRef(null);
+  const headingRef = useRef(null);
+  const [isDropping, setIsDropping] = useState(false);
+  const life = getLife(person);
+  const age =
+    life.isDeceased || life.isAlive ? getAgeYears(person.birth_day, person.death_day) : null;
+  const dates = [
+    formatDate(person.birth_day, locale) || (person.death_day ? "?" : ""),
+    formatDate(person.death_day, locale),
+  ].filter(Boolean);
+  const mine = photos.filter((photo) => photo.tags.some((tag) => tag.person_id === person.id));
+
+  return (
+    <div
+      className={`panel-content ${isDropping ? "is-dropping" : ""}`}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        setIsDropping(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsDropping(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDropping(false);
+        addPhotos([...event.dataTransfer.files], person.id);
+      }}
+    >
+      <header className="person-header">
+        <button
+          type="button"
+          className="icon-button panel-close"
+          onClick={onClose}
+          aria-label={t("close")}
+        >
+          <LuX />
+        </button>
+        <Avatar person={person} className="is-large" />
+        <h2 ref={headingRef}>{person.name}</h2>
+        <ul className="facts">
+          <li>
+            <LuCalendarHeart />
+            <span>
+              {dates.length ? dates.join(" – ") : t("noDates")}
+              {age !== null && <strong>{t("years", { count: age })}</strong>}
+            </span>
+          </li>
+          {person.birth_place && (
+            <li>
+              <LuMapPin />
+              <span>{person.birth_place}</span>
+            </li>
+          )}
+        </ul>
+        {life.birth !== null && (
+          <div className="header-life">
+            <LifeBar person={person} range={range} />
+            <span>{range.min}</span>
+            <span>{range.max}</span>
+          </div>
+        )}
+        <div className="button-row">
+          <button type="button" className="button" onClick={onEdit}>
+            <LuPencil />
+            {t("edit")}
+          </button>
+          <button type="button" className="button" onClick={() => fileRef.current.click()}>
+            <LuImagePlus />
+            {t("addPhotos")}
+          </button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = [...event.target.files];
+            event.target.value = "";
+            addPhotos(files, person.id);
+          }}
+        />
+      </header>
+      <Description key={person.id} person={person} />
+      <Photos
+        person={person}
+        photos={mine}
+        upload={uploads[person.id]}
+        onAdd={() => fileRef.current.click()}
+        onOpen={onOpenPhoto}
+      />
+      <Relatives person={person} />
+      <Life person={person} />
+    </div>
+  );
+};

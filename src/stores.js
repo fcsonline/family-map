@@ -1,0 +1,203 @@
+// The two places data can live. Both stores offer the same functions.
+import Papa from "papaparse";
+import {
+  CsvImportError,
+  PERSON_FIELDS,
+  normalizePerson,
+  parsePeopleCsv,
+} from "../shared/people.js";
+import { normalizePhotoDetails } from "../shared/photos.js";
+import { apiUrl, withBasePath } from "./config";
+import { shrinkImage, toDataUrl } from "./images";
+
+const request = async (path, options) => {
+  const response = await fetch(apiUrl(path), options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    const error = new Error(body.error || `Request failed (${response.status})`);
+    error.code = body.code;
+    throw error;
+  }
+  return response;
+};
+const requestJson = async (path, options) => (await request(path, options)).json();
+const jsonBody = (method, value) => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(value),
+});
+const formBody = (fields) => {
+  const body = new FormData();
+  Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+  return { method: "POST", body };
+};
+
+export const apiStore = {
+  loadPeople: async () => (await requestJson("/api/people")).map(normalizePerson),
+  loadPhotos: () => requestJson("/api/photos"),
+  savePerson: async (person) =>
+    normalizePerson(
+      await requestJson(
+        `/api/people/${encodeURIComponent(person.id)}`,
+        jsonBody("PUT", person),
+      ),
+    ),
+  deletePerson: (id) => request(`/api/people/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  importPeople: async (file) => {
+    try {
+      await request("/api/import?mode=replace", formBody({ file }));
+    } catch (error) {
+      throw error.code ? new CsvImportError(error.code, error.message) : error;
+    }
+  },
+  exportCsv: async () => (await request("/api/export")).text(),
+  uploadPortrait: async (blob, name) =>
+    (
+      await requestJson(
+        "/api/uploads",
+        formBody({ name, file: new File([blob], "portrait.jpg", { type: blob.type }) }),
+      )
+    ).url,
+  addPhoto: (file, personId) =>
+    requestJson("/api/photos", formBody({ person_id: personId, file })),
+  updatePhoto: (photo) => requestJson(`/api/photos/${photo.id}`, jsonBody("PUT", photo)),
+  deletePhoto: (id) => request(`/api/photos/${id}`, { method: "DELETE" }),
+};
+
+let connection = null;
+const openDb = () => {
+  connection ||= new Promise((resolve, reject) => {
+    const opening = indexedDB.open("family-map", 2);
+    opening.onupgradeneeded = () => {
+      const db = opening.result;
+      ["people", "photos"].forEach((name) => {
+        if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
+      });
+    };
+    opening.onblocked = () => {
+      const error = new Error("Another tab is using an older version");
+      error.code = "blocked";
+      reject(error);
+    };
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const forget = () => {
+        connection = null;
+      };
+      db.onclose = forget;
+      db.onversionchange = () => {
+        db.close();
+        forget();
+      };
+      resolve(db);
+    };
+    opening.onerror = () => reject(opening.error);
+  });
+  connection.catch(() => {
+    connection = null;
+  });
+  return connection;
+};
+
+const readAll = async (name) => {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const reading = db.transaction(name).objectStore(name).getAll();
+    reading.onsuccess = () => resolve(reading.result);
+    reading.onerror = () => reject(reading.error);
+  });
+};
+
+// Runs `work` in one transaction: either all of its changes are kept or none.
+const write = async (work) => {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(["people", "photos"], "readwrite");
+    let result;
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+    result = work(transaction.objectStore("people"), transaction.objectStore("photos"));
+  });
+};
+
+const replacePeople = (list) =>
+  write((people) => {
+    people.clear();
+    list.forEach((person) => people.put(person));
+  });
+
+const objectUrls = new Map();
+const toPhoto = ({ blob, ...photo }) => {
+  if (!objectUrls.has(photo.id)) objectUrls.set(photo.id, URL.createObjectURL(blob));
+  const url = objectUrls.get(photo.id);
+  return { ...photo, url, thumb_url: url };
+};
+const forgetPhoto = (id) => {
+  URL.revokeObjectURL(objectUrls.get(id));
+  objectUrls.delete(id);
+};
+
+export const localStore = {
+  loadPeople: async () => {
+    const stored = await readAll("people");
+    if (stored.length) return stored.map(normalizePerson);
+    const response = await fetch(withBasePath("/people.csv"));
+    const sample = parsePeopleCsv(await response.text());
+    await replacePeople(sample);
+    return sample;
+  },
+  loadPhotos: async () =>
+    (await readAll("photos"))
+      .sort((left, right) => left.created_at.localeCompare(right.created_at))
+      .map(toPhoto),
+  savePerson: async (person) => {
+    const saved = normalizePerson(person);
+    await write((people) => people.put(saved));
+    return saved;
+  },
+  deletePerson: async (id) => {
+    const tagged = (await readAll("photos")).filter((photo) =>
+      photo.tags.some((tag) => tag.person_id === id),
+    );
+    await write((people, photos) => {
+      people.delete(id);
+      tagged.forEach((photo) => {
+        const tags = photo.tags.filter((tag) => tag.person_id !== id);
+        if (tags.length) photos.put({ ...photo, tags });
+        else photos.delete(photo.id);
+      });
+    });
+  },
+  importPeople: async (file) => replacePeople(parsePeopleCsv(await file.text())),
+  exportCsv: async (people) => Papa.unparse(people, { columns: PERSON_FIELDS }),
+  uploadPortrait: (blob) => toDataUrl(blob),
+  addPhoto: async (file, personId) => {
+    const image = await shrinkImage(file, 2048).catch(() => {
+      const error = new Error("This image cannot be read");
+      error.code = "image";
+      throw error;
+    });
+    const photo = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      ...image,
+      caption: "",
+      taken_on: "",
+      created_at: new Date().toISOString(),
+      tags: [{ person_id: personId, box: null }],
+    };
+    await write((_people, photos) => photos.put(photo));
+    return toPhoto(photo);
+  },
+  updatePhoto: async (photo) => {
+    const stored = (await readAll("photos")).find((entry) => entry.id === photo.id);
+    if (!stored) throw new Error("Photo not found");
+    const saved = { ...stored, ...normalizePhotoDetails(photo) };
+    await write((_people, photos) => photos.put(saved));
+    return toPhoto(saved);
+  },
+  deletePhoto: async (id) => {
+    await write((_people, photos) => photos.delete(id));
+    forgetPhoto(id);
+  },
+};

@@ -4,6 +4,7 @@ import multer from "multer";
 import Papa from "papaparse";
 import path from "path";
 import sharp from "sharp";
+import { randomUUID } from "crypto";
 import { fileURLToPath } from "url";
 import fs from "fs/promises";
 import Database from "better-sqlite3";
@@ -13,6 +14,7 @@ import {
   normalizePerson,
   parsePeopleCsv,
 } from "../shared/people.js";
+import { normalizePhotoDetails } from "../shared/photos.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,6 +56,26 @@ const initDb = async () => {
       info TEXT
     )`,
   );
+  await run(
+    `CREATE TABLE IF NOT EXISTS photos (
+      id TEXT PRIMARY KEY,
+      file TEXT NOT NULL,
+      thumb TEXT NOT NULL,
+      width INTEGER NOT NULL,
+      height INTEGER NOT NULL,
+      caption TEXT NOT NULL DEFAULT '',
+      taken_on TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+  );
+  await run(
+    `CREATE TABLE IF NOT EXISTS photo_tags (
+      photo_id TEXT NOT NULL,
+      person_id TEXT NOT NULL,
+      box TEXT,
+      PRIMARY KEY (photo_id, person_id)
+    )`,
+  );
 };
 
 const insertSql = `INSERT OR REPLACE INTO people (${personFields.join(
@@ -76,8 +98,51 @@ const importPeople = (people, mode) =>
     });
   })();
 
+const readPhotos = (where = "", params = []) => {
+  const tagsByPhoto = new Map();
+  db.prepare("SELECT * FROM photo_tags ORDER BY rowid").all().forEach((tag) => {
+    const list = tagsByPhoto.get(tag.photo_id) || [];
+    list.push({ person_id: tag.person_id, box: tag.box ? JSON.parse(tag.box) : null });
+    tagsByPhoto.set(tag.photo_id, list);
+  });
+  return db
+    .prepare(`SELECT * FROM photos ${where} ORDER BY created_at, rowid`)
+    .all(...params)
+    .map(({ file, thumb, created_at: _createdAt, ...photo }) => ({
+      ...photo,
+      url: `/uploads/${file}`,
+      thumb_url: `/uploads/${thumb}`,
+      tags: tagsByPhoto.get(photo.id) || [],
+    }));
+};
+
+const replaceTags = (photoId, tags) => {
+  db.prepare("DELETE FROM photo_tags WHERE photo_id = ?").run(photoId);
+  const insert = db.prepare("INSERT INTO photo_tags (photo_id, person_id, box) VALUES (?, ?, ?)");
+  tags.forEach((tag) =>
+    insert.run(photoId, tag.person_id, tag.box ? JSON.stringify(tag.box) : null),
+  );
+};
+
+const removePhotoRows = (rows) => {
+  rows.forEach(({ id }) => {
+    db.prepare("DELETE FROM photo_tags WHERE photo_id = ?").run(id);
+    db.prepare("DELETE FROM photos WHERE id = ?").run(id);
+  });
+};
+
+const removePhotoFiles = (rows) =>
+  Promise.all(
+    rows
+      .flatMap(({ file, thumb }) => [file, thumb])
+      .map((name) => fs.rm(path.join(uploadsDir, path.basename(name)), { force: true })),
+  );
+
 const memoryUpload = multer({ storage: multer.memoryStorage() });
-const avatarUpload = multer({ storage: multer.memoryStorage() });
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 40 * 1024 * 1024 },
+});
 
 const formalizeFilename = (originalName) => {
   const baseName = path.parse(originalName || "").name;
@@ -159,7 +224,21 @@ app.put("/api/people/:id", async (req, res) => {
 
 app.delete("/api/people/:id", async (req, res) => {
   try {
-    await run("DELETE FROM people WHERE id = ?", [req.params.id]);
+    // Photos that only showed this person go with them; shared ones stay.
+    const orphans = db.transaction(() => {
+      db.prepare("DELETE FROM people WHERE id = ?").run(req.params.id);
+      const rows = db
+        .prepare(
+          `SELECT * FROM photos WHERE
+            id IN (SELECT photo_id FROM photo_tags WHERE person_id = ?) AND
+            id NOT IN (SELECT photo_id FROM photo_tags WHERE person_id <> ?)`,
+        )
+        .all(req.params.id, req.params.id);
+      db.prepare("DELETE FROM photo_tags WHERE person_id = ?").run(req.params.id);
+      removePhotoRows(rows);
+      return rows;
+    })();
+    await removePhotoFiles(orphans);
     res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -198,7 +277,7 @@ app.get("/api/export", async (_req, res) => {
   }
 });
 
-app.post("/api/uploads", avatarUpload.single("file"), async (req, res) => {
+app.post("/api/uploads", imageUpload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       res.status(400).json({ error: "Image file is required" });
@@ -220,12 +299,85 @@ app.post("/api/uploads", avatarUpload.single("file"), async (req, res) => {
   }
 });
 
+app.get("/api/photos", (_req, res) => {
+  res.json(readPhotos());
+});
+
+app.post("/api/photos", imageUpload.single("file"), async (req, res) => {
+  const personId = req.body?.person_id?.trim();
+  if (!req.file || !personId) {
+    res.status(400).json({ error: "An image and a person_id are required" });
+    return;
+  }
+  const id = randomUUID();
+  const photo = { id, file: `photo-${id}.jpg`, thumb: `photo-${id}-thumb.jpg` };
+  let info;
+  try {
+    const image = sharp(req.file.buffer).rotate();
+    info = await image
+      .clone()
+      .resize(2560, 2560, { fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 86 })
+      .toFile(path.join(uploadsDir, photo.file));
+    await image
+      .clone()
+      .resize(480, 480, { fit: "outside", withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toFile(path.join(uploadsDir, photo.thumb));
+  } catch (error) {
+    await removePhotoFiles([photo]);
+    res.status(400).json({ error: "This image cannot be read", code: "image" });
+    return;
+  }
+  db.transaction(() => {
+    db.prepare(
+      "INSERT INTO photos (id, file, thumb, width, height, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(id, photo.file, photo.thumb, info.width, info.height, new Date().toISOString());
+    replaceTags(id, [{ person_id: personId, box: null }]);
+  })();
+  res.json(readPhotos("WHERE id = ?", [id])[0]);
+});
+
+app.put("/api/photos/:id", (req, res) => {
+  const { caption, taken_on: takenOn, tags } = normalizePhotoDetails(req.body);
+  const updated = db.transaction(() => {
+    const result = db
+      .prepare("UPDATE photos SET caption = ?, taken_on = ? WHERE id = ?")
+      .run(caption, takenOn, req.params.id);
+    if (result.changes) replaceTags(req.params.id, tags);
+    return result.changes;
+  })();
+  if (!updated) {
+    res.status(404).json({ error: "Photo not found" });
+    return;
+  }
+  res.json(readPhotos("WHERE id = ?", [req.params.id])[0]);
+});
+
+app.delete("/api/photos/:id", async (req, res) => {
+  const rows = db.prepare("SELECT * FROM photos WHERE id = ?").all(req.params.id);
+  db.transaction(() => removePhotoRows(rows))();
+  await removePhotoFiles(rows);
+  res.json({ ok: true });
+});
+
 app.get("/{*splat}", (req, res, next) => {
   if (req.path.startsWith("/api") || req.path.startsWith("/uploads")) {
     next();
     return;
   }
   res.sendFile("index.html", { root: distDir });
+});
+
+app.use((error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  const tooLarge = error.code === "LIMIT_FILE_SIZE";
+  const status = tooLarge ? 413 : error.status || 500;
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: error.message, code: tooLarge ? "too-large" : undefined });
 });
 
 const start = async () => {

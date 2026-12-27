@@ -49,3 +49,24 @@ export const getAgeYears = (birthDate, endDate) => {
 };
 
 export const getYearFromDate = (value) => getDateParts(value)?.year ?? null;
+
+const OLDEST_PLAUSIBLE_AGE = 110;
+
+// Years someone lived. People without a death date count as alive unless that
+// would make them implausibly old.
+export const getLife = (person, currentYear = new Date().getFullYear()) => {
+  const birth = getYearFromDate(person.birth_day);
+  const death = getYearFromDate(person.death_day);
+  const isDeceased = Boolean(person.death_day);
+  const isAlive =
+    !isDeceased && birth !== null && currentYear - birth <= OLDEST_PLAUSIBLE_AGE;
+  const end = death ?? (isAlive ? currentYear : null);
+  return { birth, death, isDeceased, isAlive, end };
+};
+
+export const formatLifespan = (person) => {
+  const { birth, death, isDeceased, isAlive } = getLife(person);
+  if (birth === null && !isDeceased) return "";
+  if (isAlive) return String(birth);
+  return `${birth ?? "?"} – ${death ?? "?"}`;
+};
