@@ -180,7 +180,11 @@ const translations = {
     motherLabel: "Mother",
     avatarUrlLabel: "Avatar URL",
     avatarUploadLabel: "Upload avatar",
-    infoLabel: "Bio",
+    infoLabel: "Description",
+    descriptionAdd: "Add description",
+    descriptionEdit: "Edit description",
+    descriptionPlaceholder: "Write what you remember: their work, their character, stories…",
+    descriptionDiscard: "Discard your changes to this description?",
     importTitle: "Import CSV",
     importSubtitle: "Importing replaces your current data.",
     importColumnsTitle: "CSV columns (in order)",
@@ -290,7 +294,11 @@ const translations = {
     motherLabel: "Madre",
     avatarUrlLabel: "URL del avatar",
     avatarUploadLabel: "Subir avatar",
-    infoLabel: "Biografía",
+    infoLabel: "Descripción",
+    descriptionAdd: "Añadir descripción",
+    descriptionEdit: "Editar descripción",
+    descriptionPlaceholder: "Escribe lo que recuerdes: su trabajo, su carácter, anécdotas…",
+    descriptionDiscard: "¿Descartar los cambios de esta descripción?",
     importTitle: "Importar CSV",
     importSubtitle: "La importación reemplaza tus datos actuales.",
     importColumnsTitle: "Columnas del CSV (en orden)",
@@ -400,7 +408,11 @@ const translations = {
     motherLabel: "Mare",
     avatarUrlLabel: "URL d'avatar",
     avatarUploadLabel: "Puja avatar",
-    infoLabel: "Biografia",
+    infoLabel: "Descripció",
+    descriptionAdd: "Afegeix descripció",
+    descriptionEdit: "Edita la descripció",
+    descriptionPlaceholder: "Escriu el que recordis: la feina, el caràcter, anècdotes…",
+    descriptionDiscard: "Vols descartar els canvis d'aquesta descripció?",
     importTitle: "Importa CSV",
     importSubtitle: "La importació substitueix les dades actuals.",
     importColumnsTitle: "Columnes del CSV (en ordre)",
@@ -510,7 +522,11 @@ const translations = {
     motherLabel: "Mãe",
     avatarUrlLabel: "URL do avatar",
     avatarUploadLabel: "Enviar avatar",
-    infoLabel: "Biografia",
+    infoLabel: "Descrição",
+    descriptionAdd: "Adicionar descrição",
+    descriptionEdit: "Editar descrição",
+    descriptionPlaceholder: "Escreva o que você lembra: o trabalho, o jeito de ser, histórias…",
+    descriptionDiscard: "Descartar as alterações desta descrição?",
     importTitle: "Importar CSV",
     importSubtitle: "A importação substitui seus dados atuais.",
     importColumnsTitle: "Colunas do CSV (na ordem)",
@@ -924,18 +940,25 @@ const PersonNode = ({ data }) => {
           <FaExclamationTriangle />
         </div>
       )}
-      {isSelected && person.info && (
+      {isSelected && (
         <button
-          className="person-info"
+          className={person.info ? "person-info" : "person-add-info"}
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             onInfo?.(person);
           }}
-          title={copy.infoTitle}
-          aria-label={copy.infoTitle}
+          title={person.info ? copy.infoTitle : copy.descriptionAdd}
+          aria-label={person.info ? copy.infoTitle : copy.descriptionAdd}
         >
-          <FaInfoCircle />
+          {person.info ? (
+            <FaInfoCircle />
+          ) : (
+            <>
+              <FaPen />
+              {copy.descriptionAdd}
+            </>
+          )}
         </button>
       )}
       <div className="person-body">
@@ -1173,6 +1196,9 @@ const App = () => {
   const [fitViewKey, setFitViewKey] = useState(0);
   const [treeErrorKey, setTreeErrorKey] = useState(0);
   const [selectedInfo, setSelectedInfo] = useState(null);
+  // Text being written in the info dialog, or null while only reading.
+  const [infoDraft, setInfoDraft] = useState(null);
+  const [infoError, setInfoError] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [isTimelineOpen, setIsTimelineOpen] = useState(false);
   const [timelineStart, setTimelineStart] = useState("");
@@ -1215,6 +1241,17 @@ const App = () => {
     loadPeople();
   }, [loadPeople]);
 
+  const openInfo = (person) => {
+    setSelectedInfo(person);
+    setInfoDraft(person.info ? null : "");
+    setInfoError("");
+  };
+
+  const isInfoDirty =
+    infoDraft !== null && infoDraft.trim() !== (selectedInfo?.info || "");
+  const canCloseInfo = () =>
+    !isInfoDirty || window.confirm(getTranslations(locale).descriptionDiscard);
+
   useEffect(() => {
     const isAnyModalOpen = Boolean(
       isSettingsOpen ||
@@ -1227,6 +1264,7 @@ const App = () => {
     const handleKey = (event) => {
       if (event.key === "Escape") {
         if (isAnyModalOpen) {
+          if (!canCloseInfo()) return;
           setIsSettingsOpen(false);
           setIsTimelineOpen(false);
           setSelectedInfo(null);
@@ -1260,10 +1298,10 @@ const App = () => {
       }
       const person = people.find((entry) => entry.id === selectedId);
       if (!person) return;
-      if (event.key === "Enter" && person.info) {
-        // Otherwise this key press also clicks the dialog's focused Close button.
+      if (event.key === "Enter") {
+        // Otherwise this key press also acts on whatever the dialog focuses.
         event.preventDefault();
-        setSelectedInfo(person);
+        openInfo(person);
       }
       if (event.key.toLowerCase() === "e") {
         event.preventDefault();
@@ -1280,6 +1318,8 @@ const App = () => {
   }, [
     selectedId,
     selectedInfo,
+    isInfoDirty,
+    locale,
     people,
     isSettingsOpen,
     isTimelineOpen,
@@ -1413,7 +1453,7 @@ const App = () => {
         warningIds,
         warningById,
         matchIds,
-        (person) => setSelectedInfo(person),
+        openInfo,
         showWarnings,
         timelineYear,
       ),
@@ -1471,6 +1511,31 @@ const App = () => {
     () => sortedPeople.filter((person) => person.id !== editorDraft.id),
     [sortedPeople, editorDraft.id],
   );
+
+  const focusInfoDialog = (selector) =>
+    requestAnimationFrame(() => infoModalRef.current?.querySelector(selector)?.focus());
+
+  const handleEditInfo = () => {
+    setInfoDraft(selectedInfo.info);
+    focusInfoDialog("textarea");
+  };
+
+  const handleSaveInfo = async () => {
+    const person = people.find((entry) => entry.id === selectedInfo.id);
+    if (!person || isSaving) return;
+    setInfoError("");
+    setIsSaving(true);
+    try {
+      const saved = await updatePerson({ ...person, info: infoDraft });
+      setSelectedInfo(saved);
+      setInfoDraft(null);
+      focusInfoDialog(".modal-close");
+    } catch (err) {
+      setInfoError(copy.editorErrorSave);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const openAddPerson = () => {
     setEditorMode("add");
@@ -2378,19 +2443,55 @@ const App = () => {
                 }
               />
               <div className="info-text">
-                {infoParagraphs.map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
+                {infoDraft === null ? (
+                  infoParagraphs.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))
+                ) : (
+                  <label className="field">
+                    <span>{copy.infoLabel}</span>
+                    <textarea
+                      rows={8}
+                      value={infoDraft}
+                      placeholder={copy.descriptionPlaceholder}
+                      disabled={isSaving}
+                      onChange={(event) => setInfoDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                          event.preventDefault();
+                          if (isInfoDirty) handleSaveInfo();
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+                {infoError && <div className="form-error">{infoError}</div>}
               </div>
             </div>
             <div className="modal-footer">
               <button
                 className="modal-close"
                 type="button"
-                onClick={() => setSelectedInfo(null)}
+                onClick={() => {
+                  if (canCloseInfo()) setSelectedInfo(null);
+                }}
               >
                 {copy.close}
               </button>
+              {infoDraft === null ? (
+                <button className="modal-save" type="button" onClick={handleEditInfo}>
+                  {selectedInfo.info ? copy.descriptionEdit : copy.descriptionAdd}
+                </button>
+              ) : (
+                <button
+                  className="modal-save"
+                  type="button"
+                  disabled={!isInfoDirty || isSaving}
+                  onClick={handleSaveInfo}
+                >
+                  {copy.save}
+                </button>
+              )}
             </div>
           </div>
         </div>

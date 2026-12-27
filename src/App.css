@@ -458,7 +458,8 @@
   color: #fde047;
 }
 
-.app-shell.dark .person-info {
+.app-shell.dark .person-info,
+.app-shell.dark .person-add-info {
   background: #1e293b;
   color: #93c5fd;
 }
@@ -531,6 +532,23 @@
   align-items: center;
 }
 
+.person-add-info {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
 
 .person-image {
   width: 48px;
@@ -889,6 +907,7 @@
 
 .info-text p {
   margin: 0;
+  white-space: pre-line;
 }
 
 .info-avatar.deceased {
