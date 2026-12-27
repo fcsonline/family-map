@@ -14,7 +14,7 @@ import { useApp } from "../ui";
 import { Avatar, LifeBar, PersonChip } from "./Common";
 
 const Description = ({ person }) => {
-  const { t, savePerson, setDirty, notify } = useApp();
+  const { t, canEdit, savePerson, setDirty, notify } = useApp();
   const [draft, setDraft] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const isDirty = draft !== null && draft.trim() !== person.info;
@@ -39,7 +39,13 @@ const Description = ({ person }) => {
     }
   };
 
+  // Locking only happens once the text is saved or discarded.
+  useEffect(() => {
+    if (!canEdit) setDraft(null);
+  }, [canEdit]);
+
   if (draft === null && !person.info) {
+    if (!canEdit) return null;
     return (
       <button type="button" className="add-row" onClick={() => setDraft("")}>
         <LuPencil />
@@ -51,7 +57,7 @@ const Description = ({ person }) => {
     <section className="section">
       <div className="section-title">
         <h3>{t("description")}</h3>
-        {draft === null && (
+        {canEdit && draft === null && (
           <button type="button" className="text-button" onClick={() => setDraft(person.info)}>
             {t("edit")}
           </button>
@@ -101,7 +107,7 @@ const Description = ({ person }) => {
 };
 
 const Relatives = ({ person }) => {
-  const { t, family, selectPerson, startAdding } = useApp();
+  const { t, canEdit, family, selectPerson, startAdding } = useApp();
   const { father, mother, partners, siblings, children } = family.relativesOf(person.id);
   const parents = [father, mother].filter(Boolean);
   const role = family.parentRoleOf(person.id);
@@ -121,8 +127,10 @@ const Relatives = ({ person }) => {
     const other = partners.length === 1 ? partners[0].id : "";
     startAdding({ [mine]: person.id, [mine === "father" ? "mother" : "father"]: other });
   };
-  const group = (key, list, extra) =>
-    (list.length > 0 || extra) && (
+  const group = (key, list, addButtons) => {
+    const extra = canEdit && addButtons;
+    if (!list.length && !extra) return null;
+    return (
       <div className="relatives">
         <h4>{t(key)}</h4>
         <div className="relatives-list">
@@ -137,6 +145,11 @@ const Relatives = ({ person }) => {
         </div>
       </div>
     );
+  };
+
+  if (!canEdit && !parents.length && !partners.length && !siblings.length && !children.length) {
+    return null;
+  }
 
   return (
     <section className="section">
@@ -181,12 +194,13 @@ const Relatives = ({ person }) => {
 };
 
 const Photos = ({ person, photos, upload, onAdd, onOpen }) => {
-  const { t, family } = useApp();
+  const { t, canEdit, family } = useApp();
+  if (!canEdit && !photos.length && !upload) return null;
   return (
     <section className="section">
       <div className="section-title">
         <h3>{t("photos")}</h3>
-        {photos.length > 0 && (
+        {canEdit && photos.length > 0 && (
           <button type="button" className="text-button" onClick={onAdd}>
             {t("addPhotos")}
           </button>
@@ -240,12 +254,13 @@ const Photos = ({ person, photos, upload, onAdd, onOpen }) => {
 };
 
 const Life = ({ person }) => {
-  const { t, family, locale, regions, selectPerson } = useApp();
+  const { t, canEdit, family, locale, regions, selectPerson } = useApp();
   const [filter, setFilter] = useState("lifeAll");
   const events = useMemo(
     () => lifeEvents(person, family, regions, locale),
     [person, family, regions, locale],
   );
+  if (!events.length && !canEdit) return null;
   const shown = events.filter(
     (event) =>
       filter === "lifeAll" || (event.kind === "history") === (filter === "lifeHistory"),
@@ -311,7 +326,7 @@ const Life = ({ person }) => {
 };
 
 export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhoto }) => {
-  const { t, locale, addPhotos, uploads } = useApp();
+  const { t, locale, canEdit, addPhotos, uploads } = useApp();
   const fileRef = useRef(null);
   const headingRef = useRef(null);
   const [isDropping, setIsDropping] = useState(false);
@@ -330,7 +345,7 @@ export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhot
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
-        setIsDropping(true);
+        if (canEdit) setIsDropping(true);
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsDropping(false);
@@ -338,7 +353,7 @@ export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhot
       onDrop={(event) => {
         event.preventDefault();
         setIsDropping(false);
-        addPhotos([...event.dataTransfer.files], person.id);
+        if (canEdit) addPhotos([...event.dataTransfer.files], person.id);
       }}
     >
       <header className="person-header">
@@ -374,16 +389,18 @@ export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhot
             <span>{range.max}</span>
           </div>
         )}
-        <div className="button-row">
-          <button type="button" className="button" onClick={onEdit}>
-            <LuPencil />
-            {t("edit")}
-          </button>
-          <button type="button" className="button" onClick={() => fileRef.current.click()}>
-            <LuImagePlus />
-            {t("addPhotos")}
-          </button>
-        </div>
+        {canEdit && (
+          <div className="button-row">
+            <button type="button" className="button" onClick={onEdit}>
+              <LuPencil />
+              {t("edit")}
+            </button>
+            <button type="button" className="button" onClick={() => fileRef.current.click()}>
+              <LuImagePlus />
+              {t("addPhotos")}
+            </button>
+          </div>
+        )}
         <input
           ref={fileRef}
           type="file"

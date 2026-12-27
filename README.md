@@ -9,6 +9,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Photos for each person, with tagged faces. Click a tag to go to that person.
 - Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). To add events, edit `src/events.js`.
 - Time travel: move through the years to see who was alive and what happened.
+- Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
 - Quick ways to add a father, mother, sibling or child from someone's panel.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
@@ -18,7 +19,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 ### Keyboard
 
 - `/` or `Ctrl+K`: search
-- `e`: edit the open person
+- `e`: edit the open person (when unlocked)
 - `Ctrl+Enter`: save a description
 - `Esc`: close the open panel or dialog
 

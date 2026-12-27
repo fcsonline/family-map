@@ -79,6 +79,8 @@ const App = () => {
   const [selectedId, setSelectedId] = useState(readRoute);
   // null, "edit", or { preset, link } while adding someone.
   const [form, setForm] = useState(null);
+  // Every visit starts read-only, so nothing changes by accident.
+  const [canEdit, setCanEdit] = useState(false);
   const [dialog, setDialog] = useState("");
   const [viewer, setViewer] = useState(null);
   const [question, setQuestion] = useState(null);
@@ -158,6 +160,14 @@ const App = () => {
     },
     [canLeave],
   );
+  const toggleLock = async () => {
+    if (!canEdit) {
+      setCanEdit(true);
+    } else if (await canLeave()) {
+      setForm(null);
+      setCanEdit(false);
+    }
+  };
   const closeForm = async () => {
     if (await canLeave()) setForm(null);
   };
@@ -219,7 +229,7 @@ const App = () => {
       if (event.key === "/") {
         event.preventDefault();
         searchRef.current?.focus();
-      } else if (event.key.toLowerCase() === "e" && person && !form) {
+      } else if (event.key.toLowerCase() === "e" && canEdit && person && !form) {
         event.preventDefault();
         if (await canLeave()) setForm("edit");
       }
@@ -297,6 +307,7 @@ const App = () => {
   const app = {
     t,
     locale,
+    canEdit,
     regions,
     family,
     uploads,
@@ -342,7 +353,10 @@ const App = () => {
                   <button
                     type="button"
                     className="button is-primary"
-                    onClick={() => startAdding()}
+                    onClick={() => {
+                      setCanEdit(true);
+                      startAdding();
+                    }}
                   >
                     <LuPlus />
                     {t("addPerson")}
@@ -377,6 +391,8 @@ const App = () => {
           onSearch={setTerm}
           onAdd={() => startAdding()}
           isWide={isWide}
+          canEdit={canEdit}
+          onLock={toggleLock}
           onStats={() => setDialog("stats")}
           isTimeOpen={year !== null}
           onTime={() => setYear(year === null ? range.min : null)}

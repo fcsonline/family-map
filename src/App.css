@@ -154,6 +154,11 @@ svg {
   color: var(--time);
 }
 
+.button.is-unlocked {
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+
 .button.is-primary {
   background: var(--leaf);
   color: var(--leaf-ink);

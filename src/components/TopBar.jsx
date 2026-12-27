@@ -5,6 +5,8 @@ import {
   LuDownload,
   LuEllipsis,
   LuHistory,
+  LuLock,
+  LuLockOpen,
   LuPlus,
   LuPrinter,
   LuSearch,
@@ -79,7 +81,7 @@ const Menu = ({ items }) => {
   );
 };
 
-export const TopBar = ({ searchRef, onSearch, onAdd, isWide, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage }) => {
+export const TopBar = ({ searchRef, onSearch, onAdd, isWide, canEdit, onLock, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage }) => {
   const { t, family, selectPerson } = useApp();
   return (
     <header className="top-bar">
@@ -102,29 +104,43 @@ export const TopBar = ({ searchRef, onSearch, onAdd, isWide, onStats, isTimeOpen
       />
       <div className="top-actions">
         {isWide && (
-          <button type="button" className="button is-plain" onClick={onStats} title={t("stats")}>
-            <LuChartColumn />
-            <span>{t("stats")}</span>
+          <button
+            type="button"
+            className="button is-plain"
+            aria-pressed={isTimeOpen}
+            onClick={onTime}
+            title={t("timeTravel")}
+          >
+            <LuHistory />
+            <span>{t("timeTravel")}</span>
           </button>
         )}
         <button
           type="button"
-          className="button is-plain"
-          aria-pressed={isTimeOpen}
-          onClick={onTime}
-          title={t("timeTravel")}
+          className={`button is-plain ${canEdit ? "is-unlocked" : ""}`}
+          onClick={onLock}
+          title={t(canEdit ? "lock" : "unlock")}
+          aria-label={`${t(canEdit ? "unlocked" : "locked")}. ${t(canEdit ? "lock" : "unlock")}`}
         >
-          <LuHistory />
-          <span>{t("timeTravel")}</span>
+          {canEdit ? <LuLockOpen /> : <LuLock />}
+          <span>{t(canEdit ? "unlocked" : "locked")}</span>
         </button>
-        <button type="button" className="button is-primary" onClick={onAdd} title={t("addPerson")}>
-          <LuPlus />
-          <span>{t("addPerson")}</span>
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            className="button is-primary"
+            onClick={onAdd}
+            title={t("addPerson")}
+          >
+            <LuPlus />
+            <span>{t("addPerson")}</span>
+          </button>
+        )}
         <Menu
           items={[
-            ...(isWide ? [] : [{ key: "stats", icon: LuChartColumn, onClick: onStats }]),
-            { key: "importCsv", icon: LuUpload, onClick: onImport },
+            { key: "stats", icon: LuChartColumn, onClick: onStats },
+            ...(isWide ? [] : [{ key: "timeTravel", icon: LuHistory, onClick: onTime }]),
+            ...(canEdit ? [{ key: "importCsv", icon: LuUpload, onClick: onImport }] : []),
             { key: "exportCsv", icon: LuDownload, onClick: onExport },
             { key: "print", icon: LuPrinter, onClick: onPrint },
             { key: "settings", icon: LuSettings, onClick: onSettings },

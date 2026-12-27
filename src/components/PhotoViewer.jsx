@@ -39,12 +39,12 @@ const DetailField = ({ id, label, value, placeholder, onSave }) => {
 };
 
 export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onClose }) => {
-  const { t, family, updatePhoto, deletePhoto, savePerson, uploadPortrait, selectPerson, ask, notify } =
+  const { t, canEdit, family, updatePhoto, deletePhoto, savePerson, uploadPortrait, selectPerson, ask, notify } =
     useApp();
   const dialogRef = useRef(null);
   const frameRef = useRef(null);
   const dragRef = useRef(null);
-  const [isTagging, setIsTagging] = useState(startTagging);
+  const [isTagging, setIsTagging] = useState(startTagging && canEdit);
   const [box, setBox] = useState(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -296,64 +296,79 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
               <div key={tag.person_id} className="picked">
                 <PersonChip
                   person={tag.person}
-                  note={tag.box ? undefined : t("tagUnplaced")}
+                  note={tag.box || !canEdit ? undefined : t("tagUnplaced")}
                   onClick={() => selectPerson(tag.person_id)}
                 />
-                <button
-                  type="button"
-                  className="icon-button"
-                  disabled={isBusy}
-                  onClick={() => untag(tag)}
-                  aria-label={t("tagRemove", { name: tag.person.name })}
-                  title={t("tagRemove", { name: tag.person.name })}
-                >
-                  <LuX />
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    disabled={isBusy}
+                    onClick={() => untag(tag)}
+                    aria-label={t("tagRemove", { name: tag.person.name })}
+                    title={t("tagRemove", { name: tag.person.name })}
+                  >
+                    <LuX />
+                  </button>
+                )}
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            className={`button ${isTagging ? "is-primary" : ""}`}
-            onClick={() => {
-              setIsTagging(!isTagging);
-              setBox(null);
-            }}
-          >
-            <LuScanFace />
-            {isTagging ? t("done") : t("tagStart")}
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              className={`button ${isTagging ? "is-primary" : ""}`}
+              onClick={() => {
+                setIsTagging(!isTagging);
+                setBox(null);
+              }}
+            >
+              <LuScanFace />
+              {isTagging ? t("done") : t("tagStart")}
+            </button>
+          )}
         </section>
-        <DetailField
-          key={`caption-${photo.id}`}
-          id="photo-caption"
-          label={t("photoCaption")}
-          placeholder={t("photoCaptionHint")}
-          value={photo.caption}
-          onSave={(caption) => save({ caption })}
-        />
-        <DetailField
-          key={`date-${photo.id}`}
-          id="photo-date"
-          label={t("photoDate")}
-          placeholder={t("photoDateHint")}
-          value={photo.taken_on}
-          onSave={(date) => save({ taken_on: date })}
-        />
-        <footer>
-          <button type="button" className="text-button" disabled={isBusy} onClick={makePortrait}>
-            <LuCircleUserRound />
-            {t("photoPortrait", { name: person.name })}
-          </button>
-          <button
-            type="button"
-            className="text-button is-danger"
-            onClick={() => remove(`${t("photoDelete")}?`, t("photoDeleteBody"))}
-          >
-            <LuTrash2 />
-            {t("photoDelete")}
-          </button>
-        </footer>
+        {canEdit ? (
+          <>
+            <DetailField
+              key={`caption-${photo.id}`}
+              id="photo-caption"
+              label={t("photoCaption")}
+              placeholder={t("photoCaptionHint")}
+              value={photo.caption}
+              onSave={(caption) => save({ caption })}
+            />
+            <DetailField
+              key={`date-${photo.id}`}
+              id="photo-date"
+              label={t("photoDate")}
+              placeholder={t("photoDateHint")}
+              value={photo.taken_on}
+              onSave={(date) => save({ taken_on: date })}
+            />
+            <footer>
+              <button type="button" className="text-button" disabled={isBusy} onClick={makePortrait}>
+                <LuCircleUserRound />
+                {t("photoPortrait", { name: person.name })}
+              </button>
+              <button
+                type="button"
+                className="text-button is-danger"
+                onClick={() => remove(`${t("photoDelete")}?`, t("photoDeleteBody"))}
+              >
+                <LuTrash2 />
+                {t("photoDelete")}
+              </button>
+            </footer>
+          </>
+        ) : (
+          (photo.caption || photo.taken_on) && (
+            <section>
+              {photo.caption && <p>{photo.caption}</p>}
+              {photo.taken_on && <p className="quiet">{photo.taken_on}</p>}
+            </section>
+          )
+        )}
       </aside>
     </dialog>
   );

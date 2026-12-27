@@ -14,6 +14,10 @@ export const messages = {
 
   search: ["Search people", "Buscar personas", "Cerca persones", "Buscar pessoas"],
   searchEmpty: ["Nobody matches “{term}”", "Nadie coincide con «{term}»", "Ningú coincideix amb «{term}»", "Ninguém corresponde a “{term}”"],
+  locked: ["Read only", "Solo lectura", "Només lectura", "Somente leitura"],
+  unlocked: ["Editing", "Editando", "Editant", "Editando"],
+  unlock: ["Unlock to edit", "Desbloquear para editar", "Desbloqueja per editar", "Desbloquear para editar"],
+  lock: ["Lock editing", "Bloquear la edición", "Bloqueja l'edició", "Bloquear a edição"],
   addPerson: ["Add person", "Añadir persona", "Afegeix persona", "Adicionar pessoa"],
   importCsv: ["Import CSV", "Importar CSV", "Importa CSV", "Importar CSV"],
   exportCsv: ["Export CSV", "Exportar CSV", "Exporta CSV", "Exportar CSV"],
