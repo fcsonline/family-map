@@ -34,8 +34,9 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
-        "/api": "http://localhost:3001",
-        "/uploads": "http://localhost:3001",
+        // Keep the original Host header: the API uses it to spot other websites.
+        "/api": { target: "http://localhost:3001", changeOrigin: false },
+        "/uploads": { target: "http://localhost:3001", changeOrigin: false },
       },
     },
   };

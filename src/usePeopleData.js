@@ -1,5 +1,11 @@
 import Papa from "papaparse";
 import { useCallback, useMemo, useState } from "react";
+import {
+  CsvImportError,
+  PERSON_FIELDS,
+  normalizePerson,
+  parsePeopleCsv,
+} from "../shared/people.js";
 
 const DB_NAME = "family-map";
 const STORE_NAME = "people";
@@ -36,32 +42,6 @@ const withBasePath = (path) => {
   return `${baseUrl}${trimmed}`;
 };
 
-export const PERSON_FIELDS = [
-  "id",
-  "name",
-  "birth_day",
-  "death_day",
-  "birth_place",
-  "father",
-  "mother",
-  "avatar_url",
-  "info",
-];
-
-const normalizeId = (value) => (value ? value.trim() : "");
-
-export const normalizePerson = (row) => ({
-  id: normalizeId(row.id),
-  name: row.name?.trim() || "Unknown",
-  birth_day: row.birth_day?.trim() || "",
-  death_day: row.death_day?.trim() || "",
-  birth_place: row.birth_place?.trim() || "",
-  father: normalizeId(row.father),
-  mother: normalizeId(row.mother),
-  avatar_url: row.avatar_url?.trim() || "",
-  info: row.info?.trim() || "",
-});
-
 export const createEmptyPerson = () => ({
   id: "",
   name: "",
@@ -73,13 +53,6 @@ export const createEmptyPerson = () => ({
   avatar_url: "",
   info: "",
 });
-
-export const slugifyId = (value) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 
 const openDb = () =>
   new Promise((resolve, reject) => {
@@ -132,12 +105,8 @@ const replaceAllPeople = (db, people) =>
     };
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
   });
-
-const parseCsvText = (text) => {
-  const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-  return parsed.data.map(normalizePerson).filter((item) => item.id);
-};
 
 const buildCsvText = (people) =>
   Papa.unparse(
@@ -190,7 +159,7 @@ export const usePeopleData = () => {
         if (!stored.length) {
           const response = await fetch(withBasePath("/people.csv"));
           const text = await response.text();
-          const parsed = parseCsvText(text);
+          const parsed = parsePeopleCsv(text);
           await replaceAllPeople(db, parsed);
           setPeople(parsed);
         } else {
@@ -286,13 +255,15 @@ export const usePeopleData = () => {
           { method: "POST", body: form },
         );
         if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          if (body.code) throw new CsvImportError(body.code, body.error);
           throw new Error("Failed to import CSV");
         }
         await loadPeople();
         return;
       }
       const text = await file.text();
-      const parsed = parseCsvText(text);
+      const parsed = parsePeopleCsv(text);
       const db = await openDb();
       await replaceAllPeople(db, parsed);
       setPeople(parsed);

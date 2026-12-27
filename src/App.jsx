@@ -33,13 +33,10 @@ import {
 } from "react-icons/fa";
 import "@xyflow/react/style.css";
 import "./App.css";
-import {
-  PERSON_FIELDS,
-  createEmptyPerson,
-  normalizePerson,
-  slugifyId,
-  usePeopleData,
-} from "./usePeopleData";
+import { PERSON_FIELDS, normalizePerson, slugifyId } from "../shared/people.js";
+import { formatDate, getAgeYears, getYearFromDate } from "./dates";
+import { alignGenerations, buildPartnerGroups } from "./familyLayout";
+import { createEmptyPerson, usePeopleData } from "./usePeopleData";
 
 const personWidth = 220;
 const personHeight = 120;
@@ -50,6 +47,8 @@ const leftPadding = 80;
 const topPadding = 60;
 const marriageSize = 20;
 const childEdgeOffset = 24;
+const railOffset = 28;
+const railGap = 18;
 
 const baseUrl = import.meta.env.BASE_URL || "/";
 const appCommitSha =
@@ -74,40 +73,6 @@ const withBasePath = (path) => {
   }
   const trimmed = path.startsWith("/") ? path.slice(1) : path;
   return `${baseUrl}${trimmed}`;
-};
-
-const normalizeId = (value) => (value ? value.trim() : "");
-
-const formatDate = (value, locale) => {
-  if (!value) return "";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(parsed);
-};
-
-const getAgeYears = (birthDate, endDate) => {
-  if (!birthDate) return null;
-  const start = new Date(birthDate);
-  if (Number.isNaN(start.getTime())) return null;
-  const end = endDate ? new Date(endDate) : new Date();
-  if (Number.isNaN(end.getTime())) return null;
-  let years = end.getFullYear() - start.getFullYear();
-  const monthDiff = end.getMonth() - start.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && end.getDate() < start.getDate())) {
-    years -= 1;
-  }
-  return years >= 0 ? years : null;
-};
-
-const getYearFromDate = (value) => {
-  if (!value) return null;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.getFullYear();
 };
 
 const focusableSelectors =
@@ -237,6 +202,14 @@ const translations = {
     editorErrorSave: "Unable to save the person.",
     editorErrorDelete: "Unable to delete the person.",
     importError: "Unable to import the CSV.",
+    importErrorUnchanged: "Your current data has not been changed.",
+    importErrorReasons: {
+      columns: "The file needs id and name columns.",
+      malformed: "The file has unbalanced quotes.",
+      empty: "The file has no people.",
+      "missing-id": "Every row needs an ID.",
+      "duplicate-id": "Some IDs are repeated.",
+    },
     exportError: "Unable to export the CSV.",
     deleteConfirm: "Delete this person?",
     dataModeLocalTooltip: "Cloud mode saves to this browser via IndexedDB.",
@@ -339,6 +312,14 @@ const translations = {
     editorErrorSave: "No se pudo guardar la persona.",
     editorErrorDelete: "No se pudo eliminar la persona.",
     importError: "No se pudo importar el CSV.",
+    importErrorUnchanged: "Tus datos actuales no han cambiado.",
+    importErrorReasons: {
+      columns: "El archivo necesita las columnas id y name.",
+      malformed: "El archivo tiene comillas sin cerrar.",
+      empty: "El archivo no contiene personas.",
+      "missing-id": "Todas las filas necesitan un ID.",
+      "duplicate-id": "Hay ID repetidos.",
+    },
     exportError: "No se pudo exportar el CSV.",
     deleteConfirm: "¿Eliminar esta persona?",
     dataModeLocalTooltip: "El modo Cloud guarda en este navegador con IndexedDB.",
@@ -441,6 +422,14 @@ const translations = {
     editorErrorSave: "No s'ha pogut desar la persona.",
     editorErrorDelete: "No s'ha pogut eliminar la persona.",
     importError: "No s'ha pogut importar el CSV.",
+    importErrorUnchanged: "Les dades actuals no han canviat.",
+    importErrorReasons: {
+      columns: "El fitxer necessita les columnes id i name.",
+      malformed: "El fitxer té cometes sense tancar.",
+      empty: "El fitxer no conté cap persona.",
+      "missing-id": "Totes les files necessiten un ID.",
+      "duplicate-id": "Hi ha ID repetits.",
+    },
     exportError: "No s'ha pogut exportar el CSV.",
     deleteConfirm: "Vols eliminar aquesta persona?",
     dataModeLocalTooltip: "El mode Cloud desa en aquest navegador amb IndexedDB.",
@@ -543,6 +532,14 @@ const translations = {
     editorErrorSave: "Não foi possível salvar a pessoa.",
     editorErrorDelete: "Não foi possível excluir a pessoa.",
     importError: "Não foi possível importar o CSV.",
+    importErrorUnchanged: "Seus dados atuais não foram alterados.",
+    importErrorReasons: {
+      columns: "O arquivo precisa das colunas id e name.",
+      malformed: "O arquivo tem aspas não fechadas.",
+      empty: "O arquivo não contém pessoas.",
+      "missing-id": "Todas as linhas precisam de um ID.",
+      "duplicate-id": "Há IDs repetidos.",
+    },
     exportError: "Não foi possível exportar o CSV.",
     deleteConfirm: "Excluir esta pessoa?",
     dataModeLocalTooltip: "O modo Cloud salva neste navegador com IndexedDB.",
@@ -709,32 +706,25 @@ const buildGraph = (
       }
     });
   }
-  const generationById = computeGenerations(peopleById);
-  const coupleGeneration = new Map();
-
-  coupleById.forEach((couple) => {
-    const generations = couple.partners.map((partnerId) =>
-      generationById.get(partnerId) ?? 0,
-    );
-    coupleGeneration.set(couple.id, Math.max(0, ...generations));
-  });
+  const groups = buildPartnerGroups(coupleById);
+  const generationById = alignGenerations(
+    peopleById,
+    groups,
+    computeGenerations(peopleById),
+  );
 
   const unitsByGen = new Map();
-  const addUnit = (gen, unit) => {
+  const addUnit = (unit) => {
+    const gen = Math.max(...unit.members.map((id) => generationById.get(id) ?? 0));
     const list = unitsByGen.get(gen) || [];
     list.push(unit);
     unitsByGen.set(gen, list);
   };
 
-  coupleById.forEach((couple) => {
-    const gen = coupleGeneration.get(couple.id) ?? 0;
-    addUnit(gen, { type: "couple", couple });
-  });
-
+  groups.forEach(addUnit);
   peopleById.forEach((person) => {
     if (!marriageByPerson.has(person.id)) {
-      const gen = generationById.get(person.id) ?? 0;
-      addUnit(gen, { type: "single", personId: person.id });
+      addUnit({ members: [person.id], couples: [] });
     }
   });
 
@@ -742,15 +732,13 @@ const buildGraph = (
   const nodes = [];
   const edges = [];
   const positions = new Map();
+  const railCoupleIds = new Set();
 
   orderedGenerations.forEach((gen) => {
     const units = unitsByGen.get(gen) || [];
     units.sort((left, right) => {
       const getKey = (unit) => {
-        const person =
-          unit.type === "single"
-            ? peopleById.get(unit.personId)
-            : peopleById.get(unit.couple.partners[0]);
+        const person = peopleById.get(unit.members[0]);
         const parentCouple = getCoupleId(person?.father, person?.mother) || "";
         const name = person?.name || "";
         return `${parentCouple}__${name}`;
@@ -762,11 +750,7 @@ const buildGraph = (
     const y = topPadding + gen * verticalGap;
 
     units.forEach((unit) => {
-      const partners =
-        unit.type === "couple"
-          ? unit.couple.partners
-          : [unit.personId];
-      const isCouple = unit.type === "couple";
+      const partners = unit.members;
       const unitWidth =
         partners.length * personWidth + (partners.length - 1) * partnerGap;
       const startX = currentX;
@@ -802,21 +786,40 @@ const buildGraph = (
         positions.set(partnerId, { x, y });
       });
 
-      if (isCouple) {
-        const marriageX = startX + unitWidth / 2 - marriageSize / 2;
-        const marriageY = y + personHeight / 2 - marriageSize / 2;
-        const marriageNodeId = `marriage-${unit.couple.id}`;
-        const isDimmed = selectedId
-          ? !unit.couple.partners.includes(selectedId)
-          : false;
+      let railCount = 0;
+      unit.couples.forEach((couple) => {
+        const indexes = couple.partners.map((id) => partners.indexOf(id));
+        const last = Math.max(...indexes);
+        const lastX = startX + last * (personWidth + partnerGap);
+        const isAdjacent = !couple.isSolo && last - Math.min(...indexes) === 1;
+        // With three or more partners some couples have a card between them:
+        // their heart hangs below the row, joined by a line under the cards.
+        const usesRail = !couple.isSolo && !isAdjacent;
+        const centerX = couple.isSolo
+          ? lastX + personWidth / 2
+          : lastX - partnerGap / 2;
+        const centerY = usesRail
+          ? y + personHeight + railOffset + railCount * railGap
+          : y + personHeight / 2;
+        if (usesRail) {
+          railCount += 1;
+          railCoupleIds.add(couple.id);
+        }
+        const marriageNodeId = `marriage-${couple.id}`;
+        const position = {
+          x: centerX - marriageSize / 2,
+          y: centerY - marriageSize / 2,
+        };
         nodes.push({
           id: marriageNodeId,
           type: "marriage",
-          position: { x: marriageX, y: marriageY },
-          data: { isDimmed },
+          position,
+          data: {
+            isDimmed: selectedId ? !couple.partners.includes(selectedId) : false,
+          },
         });
-        positions.set(marriageNodeId, { x: marriageX, y: marriageY });
-      }
+        positions.set(marriageNodeId, position);
+      });
 
       currentX += unitWidth + unitGap;
     });
@@ -829,14 +832,15 @@ const buildGraph = (
       const partnerPos = positions.get(partnerId);
       const isLeft = partnerPos && marriagePos && partnerPos.x < marriagePos.x;
       const targetHandle = isLeft ? "left" : "right";
-      const sourceHandle = isLeft ? "right" : "left";
+      const usesRail = railCoupleIds.has(couple.id);
+      const sourceHandle = usesRail ? "bottom" : isLeft ? "right" : "left";
       edges.push({
         id: `${partnerId}-${marriageNodeId}`,
         source: partnerId,
         sourceHandle,
         target: marriageNodeId,
         targetHandle,
-        type: "straight",
+        type: usesRail ? "smoothstep" : "straight",
       });
     });
     const children = childrenByCouple.get(couple.id) || [];
@@ -949,7 +953,12 @@ const PersonNode = ({ data }) => {
           <span>{person.birth_place || copy.unknown}</span>
         </div>
       </div>
-      <Handle type="source" position={Position.Bottom} isConnectable={false} />
+      <Handle
+        type="source"
+        id="bottom"
+        position={Position.Bottom}
+        isConnectable={false}
+      />
     </div>
   );
 };
@@ -1184,7 +1193,7 @@ const App = () => {
   const [importError, setImportError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
-  const timelineRef = useRef(null);
+  const timelineEndRef = useRef(0);
   const searchRef = useRef(null);
   const searchInputRef = useRef(null);
   const settingsModalRef = useRef(null);
@@ -1207,16 +1216,17 @@ const App = () => {
   }, [loadPeople]);
 
   useEffect(() => {
+    const isAnyModalOpen = Boolean(
+      isSettingsOpen ||
+        isTimelineOpen ||
+        selectedInfo ||
+        isEditorOpen ||
+        isImportOpen ||
+        isModeInfoOpen,
+    );
     const handleKey = (event) => {
       if (event.key === "Escape") {
-        if (
-          isSettingsOpen ||
-          isTimelineOpen ||
-          selectedInfo ||
-          isEditorOpen ||
-          isImportOpen ||
-          isModeInfoOpen
-        ) {
+        if (isAnyModalOpen) {
           setIsSettingsOpen(false);
           setIsTimelineOpen(false);
           setSelectedInfo(null);
@@ -1228,38 +1238,36 @@ const App = () => {
         setSelectedId("");
         setSelectedInfo(null);
         setFitViewKey((value) => value + 1);
+        return;
+      }
+      // Shortcuts must not steal keys from form fields, buttons or open dialogs.
+      const isUsingControl =
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, select, button, a, [contenteditable]");
+      if (
+        isAnyModalOpen ||
+        isUsingControl ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
       }
       if (event.key === "/") {
-        if (document.activeElement !== searchInputRef.current) {
-          event.preventDefault();
-          searchInputRef.current?.focus();
-        }
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
       }
-      if (event.key === "Enter" && selectedId && !selectedInfo) {
-        const person = people.find((entry) => entry.id === selectedId);
-        if (person?.info) {
-          setSelectedInfo(person);
-        }
+      const person = people.find((entry) => entry.id === selectedId);
+      if (!person) return;
+      if (event.key === "Enter" && person.info) {
+        // Otherwise this key press also clicks the dialog's focused Close button.
+        event.preventDefault();
+        setSelectedInfo(person);
       }
-      if (
-        event.key.toLowerCase() === "e" &&
-        selectedId &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey
-      ) {
-        const target = event.target;
-        const isTypingTarget =
-          target instanceof HTMLElement &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable);
-        if (isTypingTarget) return;
+      if (event.key.toLowerCase() === "e") {
         event.preventDefault();
         event.stopPropagation();
-        const person = people.find((entry) => entry.id === selectedId);
-        if (!person || isEditorOpen) return;
         setEditorMode("edit");
         setEditorDraft(normalizePerson(person));
         setEditorIdLocked(true);
@@ -1319,20 +1327,15 @@ const App = () => {
 
   useEffect(() => {
     if (!isTimelineRunning || timelineYear === null) return;
-    if (!timelineRef.current) return;
-    clearInterval(timelineRef.current.intervalId);
-    timelineRef.current.intervalId = setInterval(() => {
-      setTimelineYear((current) => {
-        if (current === null) return current;
-        const next = current + 1;
-        if (next > timelineRef.current.endYear) {
-          setIsTimelineRunning(false);
-          return timelineRef.current.endYear;
-        }
-        return next;
-      });
+    const timeoutId = setTimeout(() => {
+      if (timelineYear >= timelineEndRef.current) {
+        setIsTimelineRunning(false);
+        setTimelineYear(null);
+      } else {
+        setTimelineYear(timelineYear + 1);
+      }
     }, timelineSpeed);
-    return () => clearInterval(timelineRef.current.intervalId);
+    return () => clearTimeout(timeoutId);
   }, [isTimelineRunning, timelineYear, timelineSpeed]);
 
 
@@ -1426,24 +1429,15 @@ const App = () => {
     ],
   );
 
-  useEffect(() => {
-    setShowWarnings(true);
-  }, [people, locale]);
-
   const handleStopTimeline = () => {
     setIsTimelineRunning(false);
     setTimelineYear(null);
-    if (timelineRef.current?.intervalId) {
-      clearInterval(timelineRef.current.intervalId);
-    }
   };
 
   const handleToggleWarnings = () => {
-    setShowWarnings((prev) => {
-      const next = !prev;
-      localStorage.setItem("family-map-show-warnings", next ? "true" : "false");
-      return next;
-    });
+    const next = !showWarnings;
+    setShowWarnings(next);
+    localStorage.setItem("family-map-show-warnings", next ? "true" : "false");
   };
 
   const handleSelect = (id, options = {}) => {
@@ -1571,7 +1565,15 @@ const App = () => {
       setIsImportOpen(false);
       setImportFile(null);
     } catch (err) {
-      setImportError(copy.importError);
+      setImportError(
+        [
+          copy.importError,
+          copy.importErrorReasons[err?.code],
+          err?.code && copy.importErrorUnchanged,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
     } finally {
       setIsImporting(false);
     }
@@ -1785,7 +1787,7 @@ const App = () => {
           <button
             className="warning-dismiss"
             type="button"
-            onClick={() => setShowWarnings(false)}
+            onClick={handleToggleWarnings}
           >
             {copy.close}
           </button>
@@ -2069,10 +2071,7 @@ const App = () => {
                 disabled={!isTimelineRangeValid}
                 onClick={() => {
                   if (!isTimelineRangeValid) return;
-                  timelineRef.current = {
-                    endYear: parsedTimelineEnd,
-                    intervalId: timelineRef.current?.intervalId,
-                  };
+                  timelineEndRef.current = parsedTimelineEnd;
                   setTimelineYear(parsedTimelineStart);
                   setIsTimelineRunning(true);
                   setIsTimelineOpen(false);

@@ -45,6 +45,7 @@ npm run server
 
 - `VITE_API_BASE_URL` sets the API base URL prefix. It is joined with `VITE_BASE_PATH` for relative paths; leave empty to use same-origin under the app base path.
 - `VITE_BASE_PATH` sets the build base path when serving the app from a subpath (example: `/family-map/`). Use `relative` to emit relative asset URLs.
+- `ALLOWED_ORIGINS` (API server, runtime) is a comma-separated list of other websites allowed to call the API, such as `https://family.example.com`. Only needed when the UI is served from a different origin than the API; by default other websites are blocked. Behind a reverse proxy over plain HTTP, forward the original `Host` (or `X-Forwarded-Host`) header, or list your address here.
 - `VITE_GIT_COMMIT` sets the commit shown in the Data modes dialog; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
 
 Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are not supported here.
@@ -52,6 +53,7 @@ Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are n
 ## CSV import/export
 
 - Cloud mode imports into IndexedDB and exports from the browser.
+- Files with missing `id`/`name` columns, missing or repeated IDs, or unbalanced quotes are rejected and your current data is kept.
 - Self-hosted mode uploads the CSV to the server and downloads from `/api/export`.
 
 ## Docker

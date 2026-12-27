@@ -20,6 +20,7 @@ ENV PORT=3001
 ENV DATA_DIR=/data
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/server ./server
+COPY --from=build /app/shared ./shared
 COPY --from=build /app/package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --loglevel=error
 EXPOSE 3001

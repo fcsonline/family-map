@@ -7,6 +7,12 @@ import sharp from "sharp";
 import { fileURLToPath } from "url";
 import fs from "fs/promises";
 import Database from "better-sqlite3";
+import {
+  CsvImportError,
+  PERSON_FIELDS as personFields,
+  normalizePerson,
+  parsePeopleCsv,
+} from "../shared/people.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,17 +25,11 @@ const dbPath = path.join(dataDir, "family-map.db");
 const distDir = path.join(__dirname, "..", "dist");
 let db;
 
-const personFields = [
-  "id",
-  "name",
-  "birth_day",
-  "death_day",
-  "birth_place",
-  "father",
-  "mother",
-  "avatar_url",
-  "info",
-];
+// Other websites that may call this API, e.g. when the UI is hosted elsewhere.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 const ensureDir = async () => {
   await fs.mkdir(uploadsDir, { recursive: true });
@@ -39,19 +39,6 @@ const run = (sql, params = []) =>
   Promise.resolve(db.prepare(sql).run(...params));
 const all = (sql, params = []) =>
   Promise.resolve(db.prepare(sql).all(...params));
-
-const normalizeId = (value) => (value ? value.trim() : "");
-const normalizePerson = (row) => ({
-  id: normalizeId(row.id),
-  name: row.name?.trim() || "Unknown",
-  birth_day: row.birth_day?.trim() || "",
-  death_day: row.death_day?.trim() || "",
-  birth_place: row.birth_place?.trim() || "",
-  father: normalizeId(row.father),
-  mother: normalizeId(row.mother),
-  avatar_url: row.avatar_url?.trim() || "",
-  info: row.info?.trim() || "",
-});
 
 const initDb = async () => {
   await run(
@@ -69,15 +56,25 @@ const initDb = async () => {
   );
 };
 
+const insertSql = `INSERT OR REPLACE INTO people (${personFields.join(
+  ", ",
+)}) VALUES (${personFields.map(() => "?").join(", ")})`;
+
 const insertPerson = async (person) => {
   const values = personFields.map((field) => person[field] ?? "");
-  await run(
-    `INSERT OR REPLACE INTO people (${personFields.join(
-      ", ",
-    )}) VALUES (${personFields.map(() => "?").join(", ")})`,
-    values,
-  );
+  await run(insertSql, values);
 };
+
+const importPeople = (people, mode) =>
+  db.transaction(() => {
+    if (mode === "replace") {
+      db.prepare("DELETE FROM people").run();
+    }
+    const insert = db.prepare(insertSql);
+    people.forEach((person) => {
+      insert.run(...personFields.map((field) => person[field]));
+    });
+  })();
 
 const memoryUpload = multer({ storage: multer.memoryStorage() });
 const avatarUpload = multer({ storage: multer.memoryStorage() });
@@ -94,7 +91,31 @@ const formalizeFilename = (originalName) => {
   return normalized || "avatar";
 };
 
-app.use(cors());
+// Without CORS headers browsers stop other sites from reading responses, but
+// they still send simple form posts, so writes also need an origin check.
+const isTrustedOrigin = (req) => {
+  const origin = req.get("origin");
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (req.get("sec-fetch-site") === "same-origin") return true;
+  try {
+    const { host } = new URL(origin);
+    return host === req.get("host") || host === req.get("x-forwarded-host");
+  } catch {
+    return false;
+  }
+};
+
+if (allowedOrigins.length) {
+  app.use(cors({ origin: allowedOrigins }));
+}
+app.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method) || isTrustedOrigin(req)) {
+    next();
+    return;
+  }
+  res.status(403).json({ error: "Requests from this website are not allowed" });
+});
 app.use(express.json({ limit: "2mb" }));
 app.use("/uploads", express.static(uploadsDir));
 app.use(express.static(distDir));
@@ -153,16 +174,14 @@ app.post("/api/import", memoryUpload.single("file"), async (req, res) => {
     }
     const mode = req.query.mode === "merge" ? "merge" : "replace";
     const text = req.file.buffer.toString("utf8");
-    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-    const people = parsed.data.map(normalizePerson).filter((item) => item.id);
-    if (mode === "replace") {
-      await run("DELETE FROM people");
-    }
-    for (const person of people) {
-      await insertPerson(person);
-    }
+    const people = parsePeopleCsv(text);
+    importPeople(people, mode);
     res.json({ count: people.length, mode });
   } catch (error) {
+    if (error instanceof CsvImportError) {
+      res.status(400).json({ error: error.message, code: error.code });
+      return;
+    }
     res.status(500).json({ error: error.message });
   }
 });
