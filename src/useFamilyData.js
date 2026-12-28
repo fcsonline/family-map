@@ -60,7 +60,7 @@ export const useFamilyData = () => {
         await store.importPeople(file);
         await reload();
       },
-      exportCsv: store.exportCsv,
+      exportData: store.exportData,
       uploadPortrait: store.uploadPortrait,
       addPhoto: async (file, personId) => {
         const photo = await store.addPhoto(file, personId);

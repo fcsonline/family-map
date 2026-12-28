@@ -1,13 +1,15 @@
 import cors from "cors";
 import express from "express";
 import multer from "multer";
-import Papa from "papaparse";
 import path from "path";
 import sharp from "sharp";
 import { randomUUID } from "crypto";
+import { Readable } from "stream";
+import { pipeline } from "stream/promises";
 import { fileURLToPath } from "url";
 import fs from "fs/promises";
 import Database from "better-sqlite3";
+import { EXPORT_FILENAME, makeExportZip } from "../shared/export.js";
 import {
   CsvImportError,
   PERSON_FIELDS as personFields,
@@ -137,6 +139,16 @@ const removePhotoFiles = (rows) =>
       .flatMap(({ file, thumb }) => [file, thumb])
       .map((name) => fs.rm(path.join(uploadsDir, path.basename(name)), { force: true })),
   );
+
+const readUpload = async (url) => {
+  if (!url.startsWith("/uploads/")) return null;
+  try {
+    return await fs.readFile(path.join(uploadsDir, path.basename(url)));
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+};
 
 const memoryUpload = multer({ storage: multer.memoryStorage() });
 const imageUpload = multer({
@@ -268,11 +280,16 @@ app.post("/api/import", memoryUpload.single("file"), async (req, res) => {
 app.get("/api/export", async (_req, res) => {
   try {
     const rows = await all("SELECT * FROM people ORDER BY name");
-    const csv = Papa.unparse(rows, { columns: personFields });
-    res.set("Content-Type", "text/csv");
-    res.set("Content-Disposition", "attachment; filename=people.csv");
-    res.send(csv);
+    const zip = makeExportZip(rows.map(normalizePerson), readPhotos(), readUpload);
+    res.set("Content-Type", "application/zip");
+    res.set("Content-Disposition", `attachment; filename=${EXPORT_FILENAME}`);
+    await pipeline(Readable.fromWeb(zip), res);
   } catch (error) {
+    // The download has started: `pipeline` cut it, so it is not taken as complete.
+    if (res.headersSent || res.destroyed) {
+      if (error.code !== "ERR_STREAM_PREMATURE_CLOSE") console.error(error);
+      return;
+    }
     res.status(500).json({ error: error.message });
   }
 });

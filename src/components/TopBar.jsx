@@ -141,7 +141,7 @@ export const TopBar = ({ searchRef, onSearch, onAdd, isWide, canEdit, onLock, on
             { key: "stats", icon: LuChartColumn, onClick: onStats },
             ...(isWide ? [] : [{ key: "timeTravel", icon: LuHistory, onClick: onTime }]),
             ...(canEdit ? [{ key: "importCsv", icon: LuUpload, onClick: onImport }] : []),
-            { key: "exportCsv", icon: LuDownload, onClick: onExport },
+            { key: "exportData", icon: LuDownload, onClick: onExport },
             { key: "print", icon: LuPrinter, onClick: onPrint },
             { key: "settings", icon: LuSettings, onClick: onSettings },
             { key: "storage", icon: LuDatabase, onClick: onStorage },

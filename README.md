@@ -13,7 +13,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
 - Quick ways to add a father, mother, sibling or child from someone's panel.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
-- CSV import/export and printing.
+- Export everything (people and photos) as a ZIP file, CSV import, and printing.
 - Data kept in the browser, or on your own server (SQLite and files).
 
 Descriptions can have bold, italic and links. They are stored as plain text, also in CSV files: `**bold**`, `*italic*` and `[text](https://example.org)`.
@@ -45,14 +45,14 @@ npm run server
 
 - Storage: IndexedDB in the current browser profile, photos included.
 - Sync: none; data stays on that browser/device.
-- CSV: import and export are handled fully in the browser.
+- Import and export are handled fully in the browser.
 - Best for: offline or single-user usage.
 
 ### Self-hosted mode (`VITE_DATA_MODE=self-hosted`)
 
 - Storage: REST API + SQLite on your server (`/data/family-map.db`) and `/data/uploads`.
 - Sync: shared across all clients that connect to the same deployment.
-- CSV: import uploads to `/api/import`; export downloads from `/api/export`.
+- Import uploads a CSV to `/api/import`; export downloads a ZIP from `/api/export`.
 - Best for: multi-device or multi-user usage with centralized data.
 
 ### Related env vars
@@ -64,14 +64,21 @@ npm run server
 
 Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are not supported here.
 
-## CSV import/export
+## Export and import
 
-- Cloud mode imports into IndexedDB and exports from the browser.
+"Export data" downloads `family-map.zip`:
+
+- `people.csv`: everyone in the tree.
+- `photos.csv`: file, caption, date and people of each photo. `tags` holds the person IDs and face positions as JSON. `file` is empty if the image is missing on the server.
+- `photos/`: all the photos, named after the first person tagged in them.
+- `portraits/`: portraits stored with the app, named after the person's ID. Portraits that link to another website stay as links in `people.csv`.
+
+"Import CSV" replaces everyone in the tree:
+
+- To bring people back, unzip an export and import its `people.csv`. Photos are not imported.
 - Files with missing `id`/`name` columns, missing or repeated IDs, or unbalanced quotes are rejected and your current data is kept.
-- Self-hosted mode uploads the CSV to the server and downloads from `/api/export`.
-
-- CSV files do not contain photos. Importing keeps the stored photos; their tags reappear for people with the same ID.
-- To back up photos in self-hosted mode, copy the whole `/data` folder.
+- Importing keeps the stored photos; their tags reappear for people with the same ID.
+- For a backup you can restore in full in self-hosted mode, copy the whole `/data` folder.
 
 ## Tests
 

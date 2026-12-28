@@ -1,8 +1,7 @@
 // The two places data can live. Both stores offer the same functions.
-import Papa from "papaparse";
+import { makeExportZip } from "../shared/export.js";
 import {
   CsvImportError,
-  PERSON_FIELDS,
   normalizePerson,
   parsePeopleCsv,
 } from "../shared/people.js";
@@ -50,7 +49,7 @@ export const apiStore = {
       throw error.code ? new CsvImportError(error.code, error.message) : error;
     }
   },
-  exportCsv: async () => (await request("/api/export")).text(),
+  exportData: async () => (await request("/api/export")).blob(),
   uploadPortrait: async (blob, name) =>
     (
       await requestJson(
@@ -127,6 +126,11 @@ const replacePeople = (list) =>
     list.forEach((person) => people.put(person));
   });
 
+const readPhotos = async () =>
+  (await readAll("photos")).sort((left, right) =>
+    left.created_at.localeCompare(right.created_at),
+  );
+
 const objectUrls = new Map();
 const toPhoto = ({ blob, ...photo }) => {
   if (!objectUrls.has(photo.id)) objectUrls.set(photo.id, URL.createObjectURL(blob));
@@ -147,10 +151,7 @@ export const localStore = {
     await replacePeople(sample);
     return sample;
   },
-  loadPhotos: async () =>
-    (await readAll("photos"))
-      .sort((left, right) => left.created_at.localeCompare(right.created_at))
-      .map(toPhoto),
+  loadPhotos: async () => (await readPhotos()).map(toPhoto),
   savePerson: async (person) => {
     const saved = normalizePerson(person);
     await write((people) => people.put(saved));
@@ -170,7 +171,12 @@ export const localStore = {
     });
   },
   importPeople: async (file) => replacePeople(parsePeopleCsv(await file.text())),
-  exportCsv: async (people) => Papa.unparse(people, { columns: PERSON_FIELDS }),
+  exportData: async (people) => {
+    const photos = (await readPhotos()).map(({ blob, ...photo }) => ({ ...photo, url: blob }));
+    // Portraits that are links to other websites are not stored here.
+    const zip = makeExportZip(people, photos, (image) => (image instanceof Blob ? image : null));
+    return new Response(zip, { headers: { "Content-Type": "application/zip" } }).blob();
+  },
   uploadPortrait: (blob) => toDataUrl(blob),
   addPhoto: async (file, personId) => {
     const image = await shrinkImage(file, 2048).catch(() => {
