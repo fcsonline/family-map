@@ -26,10 +26,12 @@ export const formatDate = (value, locale) => {
   if (!parts) return value;
   const date = new Date(0);
   date.setUTCFullYear(parts.year, parts.month, parts.day);
+  // Show only what is known: "1865" is a year, not January 1.
+  const [, month, day] = value.trim().match(isoDatePattern) || [null, true, true];
   return new Intl.DateTimeFormat(locale, {
     year: "numeric",
-    month: "short",
-    day: "numeric",
+    month: month && "short",
+    day: day && "numeric",
     timeZone: "UTC",
   }).format(date);
 };

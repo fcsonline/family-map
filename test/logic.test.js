@@ -29,6 +29,8 @@ test("dates do not depend on the time zone", () => {
     process.env.TZ = zone;
     assert.equal(formatDate("1940-03-04", "en-US"), "Mar 4, 1940");
     assert.equal(formatDate("1890-03-04", "en-US"), "Mar 4, 1890");
+    assert.equal(formatDate("1865", "en-US"), "1865");
+    assert.equal(formatDate("1960-04", "en-US"), "Apr 1960");
     assert.equal(getYearFromDate("1900-01-01"), 1900);
     assert.equal(getAgeYears("1900-01-01", "1950-01-01"), 50);
     assert.equal(getAgeYears("1900-01-02", "1950-01-01"), 49);
