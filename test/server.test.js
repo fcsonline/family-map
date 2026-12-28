@@ -13,11 +13,15 @@ const dataDir = mkdtempSync(path.join(tmpdir(), "family-map-test-"));
 let server;
 
 before(async () => {
-  // A database from before partners were stored.
+  // A database from before partners and photo places were stored.
   const old = new Database(path.join(dataDir, "family-map.db"));
   old.exec(`CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT, birth_day TEXT, death_day TEXT,
     birth_place TEXT, father TEXT, mother TEXT, avatar_url TEXT, info TEXT);
-    INSERT INTO people (id, name, info) VALUES ('old', 'Old', 'kept')`);
+    INSERT INTO people (id, name, info) VALUES ('old', 'Old', 'kept');
+    CREATE TABLE photos (id TEXT PRIMARY KEY, file TEXT NOT NULL, thumb TEXT NOT NULL,
+    width INTEGER NOT NULL, height INTEGER NOT NULL, caption TEXT NOT NULL DEFAULT '',
+    taken_on TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+    INSERT INTO photos VALUES ('p', 'p.jpg', 'p-thumb.jpg', 4, 3, 'Kept', '1962', '2026-01-01')`);
   old.close();
   server = spawn(process.execPath, ["server/index.js"], {
     cwd: new URL("..", import.meta.url),
@@ -64,6 +68,17 @@ test("a database from an earlier version keeps its people and gains partners", a
   });
   assert.equal((await response.json()).partners, "x;y");
   assert.equal((await (await fetch(`${base}/api/people`)).json())[0].partners, "x;y");
+});
+
+test("photos from an earlier version are kept and can get a place", async () => {
+  const [photo] = await (await fetch(`${base}/api/photos`)).json();
+  assert.deepEqual([photo.caption, photo.taken_on, photo.place], ["Kept", "1962", ""]);
+  const response = await fetch(`${base}/api/photos/p`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...photo, place: "Roses" }),
+  });
+  assert.equal((await response.json()).place, "Roses");
 });
 
 test("a rejected import keeps the existing people", async () => {

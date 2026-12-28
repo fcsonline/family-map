@@ -1,13 +1,13 @@
 // The export ZIP, built the same way in the browser app and the API server:
 //   people.csv   everyone; this is the file the import accepts
-//   photos.csv   caption, date and tagged people of each photo
+//   photos.csv   caption, date, place and tagged people of each photo
 //   photos/      the photos
 //   portraits/   the portraits stored with the app
 import { makeZip } from "client-zip";
 import Papa from "papaparse";
 import { PERSON_FIELDS, slugifyId } from "./people.js";
 
-const PHOTO_FIELDS = ["file", "caption", "taken_on", "people", "tags"];
+const PHOTO_FIELDS = ["file", "caption", "taken_on", "place", "people", "tags"];
 
 const makeNamer = (folder) => {
   const used = new Set();
@@ -45,12 +45,19 @@ async function* exportFiles(people, photos, readImage) {
   const names = new Map(people.map((person) => [person.id, person.name]));
   const namePhoto = makeNamer("photos");
   const rows = [];
-  for (const { url, caption, taken_on, tags } of photos) {
+  for (const { url, caption, taken_on, place, tags } of photos) {
     const tagged = tags.map((tag) => names.get(tag.person_id) || tag.person_id);
     const input = await readImage(url);
     const file = input ? namePhoto(tagged[0] || "", "jpg") : "";
     if (input) yield { name: file, input };
-    rows.push({ file, caption, taken_on, people: tagged.join("; "), tags: JSON.stringify(tags) });
+    rows.push({
+      file,
+      caption,
+      taken_on,
+      place,
+      people: tagged.join("; "),
+      tags: JSON.stringify(tags),
+    });
   }
 
   // Last, so a photo whose file is missing is listed with an empty `file`.

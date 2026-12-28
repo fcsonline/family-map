@@ -73,9 +73,14 @@ const initDb = async () => {
       height INTEGER NOT NULL,
       caption TEXT NOT NULL DEFAULT '',
       taken_on TEXT NOT NULL DEFAULT '',
+      place TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     )`,
   );
+  const photoColumns = await all("PRAGMA table_info(photos)");
+  if (!photoColumns.some(({ name }) => name === "place")) {
+    await run("ALTER TABLE photos ADD COLUMN place TEXT NOT NULL DEFAULT ''");
+  }
   await run(
     `CREATE TABLE IF NOT EXISTS photo_tags (
       photo_id TEXT NOT NULL,
@@ -362,11 +367,11 @@ app.post("/api/photos", imageUpload.single("file"), async (req, res) => {
 });
 
 app.put("/api/photos/:id", (req, res) => {
-  const { caption, taken_on: takenOn, tags } = normalizePhotoDetails(req.body);
+  const { caption, taken_on: takenOn, place, tags } = normalizePhotoDetails(req.body);
   const updated = db.transaction(() => {
     const result = db
-      .prepare("UPDATE photos SET caption = ?, taken_on = ? WHERE id = ?")
-      .run(caption, takenOn, req.params.id);
+      .prepare("UPDATE photos SET caption = ?, taken_on = ?, place = ? WHERE id = ?")
+      .run(caption, takenOn, place, req.params.id);
     if (result.changes) replaceTags(req.params.id, tags);
     return result.changes;
   })();

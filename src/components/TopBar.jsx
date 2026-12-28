@@ -5,6 +5,7 @@ import {
   LuDownload,
   LuEllipsis,
   LuHistory,
+  LuImages,
   LuInfo,
   LuListChecks,
   LuLock,
@@ -83,7 +84,7 @@ const Menu = ({ items }) => {
   );
 };
 
-export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage, onAbout }) => {
+export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage, onAbout }) => {
   const { t, family, selectPerson } = useApp();
   return (
     <header className="top-bar">
@@ -140,6 +141,7 @@ export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdi
         )}
         <Menu
           items={[
+            { key: "slideshow", icon: LuImages, onClick: onSlideshow },
             { key: "stats", icon: LuChartColumn, onClick: onStats },
             ...(isWide ? [] : [{ key: "timeTravel", icon: LuHistory, onClick: onTime }]),
             ...(canEdit && family.people.length
