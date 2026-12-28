@@ -42,6 +42,93 @@ test("the tree never overlaps cards and keeps children below their parents", () 
   }
 });
 
+const couple = (name, childNames, extra = {}) => [
+  person(`${name}-dad`, extra),
+  person(`${name}-mum`),
+  ...childNames.map((child) => person(child, { father: `${name}-dad`, mother: `${name}-mum` })),
+];
+const boxOf = (positions, ids) => {
+  const cards = ids.map((id) => positions.get(id));
+  const xs = cards.map(({ x }) => x);
+  const ys = cards.map(({ y }) => y);
+  return {
+    left: Math.min(...xs),
+    right: Math.max(...xs) + CARD.width,
+    top: Math.min(...ys),
+    bottom: Math.max(...ys) + CARD.height,
+  };
+};
+
+test("families that are not related never share the same part of the canvas", () => {
+  const families = ["a", "b", "c", "d"].map((name) => [
+    ...couple(name, [`${name}1`, `${name}2`, `${name}3`]),
+    person(`${name}4`, { father: `${name}1` }),
+    person(`${name}5`, { father: `${name}3` }),
+  ]);
+  // Mixed up on purpose: the order of the records must not matter.
+  const people = families[0].flatMap((_person, index) => families.map((list) => list[index]));
+  const { positions } = layoutFamily(buildFamily(people));
+  const boxes = families.map((list) => boxOf(positions, list.map(({ id }) => id)));
+  boxes.forEach((a, index) =>
+    boxes.slice(index + 1).forEach((b) => {
+      const apart = Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+      assert.ok(apart >= 200, `only ${apart} between two unrelated families`);
+    }),
+  );
+});
+
+test("families joined by a marriage stay on their own side", () => {
+  const people = [
+    ...couple("a", ["a1", "a2", "a3"]),
+    ...couple("b", ["b1", "b2", "b3"]),
+    person("kid", { father: "a2", mother: "b2" }),
+  ];
+  const { positions } = layoutFamily(buildFamily(people));
+  const a = boxOf(positions, ["a1", "a2", "a3"]);
+  const b = boxOf(positions, ["b1", "b2", "b3"]);
+  assert.ok(a.right <= b.left || b.right <= a.left, "brothers and sisters are mixed up");
+});
+
+test("parents of someone who married in sit right above them", () => {
+  const people = [
+    ...couple("old", ["son"]),
+    person("grandson", { father: "son" }),
+    ...couple("new", ["wife", "sister"]),
+    person("kid", { father: "grandson", mother: "wife" }),
+  ];
+  const { positions } = layoutFamily(buildFamily(people));
+  assert.equal(positions.get("new-dad").y, positions.get("son").y);
+  assert.equal(positions.get("sister").y, positions.get("wife").y);
+});
+
+test("any mix of records gets a tree without overlapping cards", () => {
+  let seed = 7;
+  const random = (limit) => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % limit;
+  };
+  for (let round = 0; round < 60; round += 1) {
+    // Every third round has loops: people who are their own ancestors.
+    const size = 5 + random(40);
+    const people = Array.from({ length: size }, (_item, index) => {
+      const limit = round % 3 ? index : size;
+      const parent = () => (limit && random(3) ? `p${random(limit)}` : "");
+      return person(`p${index}`, { father: parent(), mother: parent() });
+    });
+    const { positions, lines, meetings } = layoutFamily(buildFamily(people));
+    assert.equal(positions.size, size);
+    const cards = [...positions.values()];
+    cards.forEach((a, index) => {
+      assert.ok(Number.isFinite(a.x) && Number.isFinite(a.y));
+      cards.slice(index + 1).forEach((b) =>
+        assert.ok(Math.abs(a.x - b.x) >= CARD.width || Math.abs(a.y - b.y) >= CARD.height),
+      );
+    });
+    const known = new Set([...positions.keys(), ...meetings.map(({ id }) => id)]);
+    assert.ok(lines.every(({ source, target }) => known.has(source) && known.has(target)));
+  }
+});
+
 test("records that point at themselves do not break the tree", () => {
   const loop = buildFamily([
     person("a", { father: "b" }),
