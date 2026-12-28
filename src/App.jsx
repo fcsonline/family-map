@@ -1,5 +1,6 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuPlus, LuTriangleAlert, LuUpload } from "react-icons/lu";
+import { EXPORT_FILENAME } from "../shared/export.js";
 import "./App.css";
 import { ConfirmDialog, ImportDialog, SettingsDialog, StorageDialog } from "./components/Dialogs";
 import { FamilyCanvas } from "./components/FamilyCanvas";
@@ -90,6 +91,7 @@ const App = () => {
   const [year, setYear] = useState(null);
   const [isIssueListOpen, setIsIssueListOpen] = useState(false);
   const dirtyRef = useRef(false);
+  const isExportingRef = useRef(false);
   const searchRef = useRef(null);
   const canvasRef = useRef(null);
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
@@ -317,18 +319,21 @@ const App = () => {
       notify(t("deleteFailed"), "error");
     }
   };
-  const exportCsv = async () => {
+  const exportData = async () => {
+    if (isExportingRef.current) return;
+    isExportingRef.current = true;
+    notify(t("exporting"));
     try {
-      const url = URL.createObjectURL(
-        new Blob([await data.exportCsv(people)], { type: "text/csv" }),
-      );
+      const url = URL.createObjectURL(await data.exportData(people));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "people.csv";
+      link.download = EXPORT_FILENAME;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       notify(t("exportFailed"), "error");
+    } finally {
+      isExportingRef.current = false;
     }
   };
 
@@ -424,7 +429,7 @@ const App = () => {
           isTimeOpen={year !== null}
           onTime={() => setYear(year === null ? range.min : null)}
           onImport={() => setDialog("import")}
-          onExport={exportCsv}
+          onExport={exportData}
           onPrint={() => canvasRef.current?.print()}
           onSettings={() => setDialog("settings")}
           onStorage={() => setDialog("storage")}
