@@ -20,6 +20,15 @@ const getDateParts = (value) => {
   };
 };
 
+export const isFullDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+export const isIsoDate = (value) => isoDatePattern.test(value) && getDateParts(value) !== null;
+
+// Compares only what both dates state: "1865" is not before "1865-03-01".
+export const isBefore = (left, right) => {
+  const length = Math.min(left.length, right.length);
+  return left.slice(0, length) < right.slice(0, length);
+};
+
 export const formatDate = (value, locale) => {
   if (!value) return "";
   const parts = getDateParts(value);

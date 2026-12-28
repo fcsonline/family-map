@@ -16,6 +16,21 @@ export const searchPeople = (people, term) => {
   });
 };
 
+// Details the quick editor goes through, and where each one is stored.
+export const DETAILS = {
+  birthDate: "birth_day",
+  birthPlace: "birth_place",
+  portrait: "avatar_url",
+  description: "info",
+};
+
+// `detail` is a key of DETAILS, "any" for people missing at least one, or "all".
+export const peopleToFill = (people, detail) => {
+  if (detail === "all") return people;
+  const fields = detail === "any" ? Object.values(DETAILS) : [DETAILS[detail]];
+  return people.filter((person) => fields.some((field) => !person[field]));
+};
+
 // An ID made from the name that nobody uses yet.
 export const freeId = (byId, name) => {
   const base = slugifyId(name) || "person";

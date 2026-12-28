@@ -12,7 +12,7 @@ import { TimeTravel } from "./components/TimeTravel";
 import { TopBar } from "./components/TopBar";
 import { getLife } from "./dates";
 import { LOCALES, REGIONS } from "./events";
-import { buildFamily, freeId, searchPeople } from "./family";
+import { buildFamily, freeId, peopleToFill, searchPeople } from "./family";
 import { makeTranslate } from "./i18n";
 import { AppContext, readRoute, useMediaQuery, useStoredState, writeRoute } from "./ui";
 import { useFamilyData } from "./useFamilyData";
@@ -78,7 +78,8 @@ const App = () => {
     (value) => typeof value === "boolean",
   );
   const [selectedId, setSelectedId] = useState(readRoute);
-  // null, "edit", or { preset, link } while adding someone.
+  // null, "edit", { preset, link } while adding someone, or
+  // { quick: { detail, ids, index } } while filling in details one by one.
   const [form, setForm] = useState(null);
   // Every visit starts read-only, so nothing changes by accident.
   const [canEdit, setCanEdit] = useState(false);
@@ -162,6 +163,31 @@ const App = () => {
     },
     [canLeave],
   );
+  const startQuickEdit = async (detail = "any") => {
+    if (!(await canLeave())) return;
+    const found = peopleToFill(people, detail);
+    const kind = found.length ? detail : "all";
+    const all = (found.length ? found : people).map((entry) => entry.id);
+    // Start at the open person, then go on with the rest.
+    const start = Math.max(0, all.indexOf(selectedId));
+    // The list is fixed here, so people stay in it once they are complete.
+    const ids = [...all.slice(start), ...all.slice(0, start)];
+    show(ids[0]);
+    setForm({ key: Date.now(), quick: { detail: kind, ids, index: 0 } });
+  };
+  const stepQuickEdit = (_saved, step) => {
+    const { ids, index } = form.quick;
+    const id = ids[index + step];
+    if (!id) {
+      setForm(null);
+      notify(t("quickDone"));
+      return;
+    }
+    // Back leaves the quick editor instead of undoing every step.
+    writeRoute(id, { replace: true });
+    setSelectedId(id);
+    setForm({ ...form, quick: { ...form.quick, index: index + step } });
+  };
   const toggleLock = async () => {
     if (!canEdit) {
       setCanEdit(true);
@@ -209,6 +235,8 @@ const App = () => {
     const onKey = async (event) => {
       if (document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") {
+        // Otherwise the same key press closes the "discard?" question.
+        event.preventDefault();
         if (form) closeForm();
         else if (selectedId) selectPerson("");
         else if (year !== null) setYear(null);
@@ -355,7 +383,9 @@ const App = () => {
     updatePhoto: data.updatePhoto,
     deletePhoto: data.deletePhoto,
   };
-  const isPanelOpen = Boolean(form && form !== "edit") || Boolean(person);
+  const quick = form?.quick;
+  const isEditing = form === "edit" || Boolean(quick);
+  const isPanelOpen = Boolean(form && !isEditing) || Boolean(person);
   const viewerPhotos = person
     ? photos.filter((photo) => photo.tags.some((tag) => tag.person_id === person.id))
     : [];
@@ -422,6 +452,7 @@ const App = () => {
           searchRef={searchRef}
           onSearch={setTerm}
           onAdd={() => startAdding()}
+          onQuickEdit={() => startQuickEdit()}
           isWide={isWide}
           canEdit={canEdit}
           onLock={toggleLock}
@@ -481,10 +512,19 @@ const App = () => {
           <aside className="panel" key={form?.key || `${selectedId}-${form || "view"}`}>
             {form ? (
               <PersonForm
-                person={form === "edit" ? person : null}
+                key={quick ? person.id : "form"}
+                person={isEditing ? person : null}
                 preset={form.preset}
                 sibling={family.byId.get(form.link?.siblingId)}
-                onSaved={finishForm}
+                quick={
+                  quick && {
+                    detail: quick.detail,
+                    position: quick.index + 1,
+                    total: quick.ids.length,
+                    onDetail: startQuickEdit,
+                  }
+                }
+                onSaved={quick ? stepQuickEdit : finishForm}
                 onCancel={closeForm}
                 onDelete={removePerson}
               />

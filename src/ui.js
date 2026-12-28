@@ -41,8 +41,8 @@ export const readRoute = () => {
     return "";
   }
 };
-export const writeRoute = (id) =>
-  window.history.pushState(
+export const writeRoute = (id, { replace = false } = {}) =>
+  window.history[replace ? "replaceState" : "pushState"](
     null,
     "",
     id ? `#/person/${encodeURIComponent(id)}` : window.location.pathname + window.location.search,
