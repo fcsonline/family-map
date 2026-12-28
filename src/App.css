@@ -1600,6 +1600,10 @@ summary.bars-row::-webkit-details-marker {
   color: var(--ink);
 }
 
+.viewer:focus {
+  outline: none;
+}
+
 .viewer[open] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -1639,6 +1643,18 @@ summary.bars-row::-webkit-details-marker {
   border: 2px solid rgb(255 255 255 / 75%);
   border-radius: 10px;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 35%), inset 0 0 0 1px rgb(0 0 0 / 25%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.shows-tags .tag {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tag:is(.is-pointed, .is-new, :focus-visible) {
+  opacity: 1;
 }
 
 .tag span {
@@ -1658,12 +1674,12 @@ summary.bars-row::-webkit-details-marker {
   white-space: nowrap;
 }
 
-.tag:is(:hover, :focus-visible) {
+.tag:is(:hover, :focus-visible, .is-pointed) {
   z-index: 1;
   border-color: #b9d95b;
 }
 
-.tag:is(:hover, :focus-visible) span {
+.tag:is(:hover, :focus-visible, .is-pointed) span {
   background: #b9d95b;
   color: #18241a;
 }
@@ -1672,7 +1688,7 @@ summary.bars-row::-webkit-details-marker {
   cursor: crosshair;
 }
 
-.tag.is-new {
+.shows-tags .tag.is-new {
   border-color: #b9d95b;
   pointer-events: none;
 }
