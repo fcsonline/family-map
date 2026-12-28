@@ -11,7 +11,8 @@ import { mediaUrl } from "../config";
 import { formatDate, getAgeYears, getLife } from "../dates";
 import { lifeEvents } from "../events";
 import { useApp } from "../ui";
-import { Avatar, HistoryEvent, LifeBar, PersonChip } from "./Common";
+import { Avatar, HistoryEvent, PersonChip } from "./Common";
+import { RichText, RichTextEditor } from "./RichText";
 
 const Description = ({ person }) => {
   const { t, canEdit, savePerson, setDirty, notify } = useApp();
@@ -64,23 +65,21 @@ const Description = ({ person }) => {
         )}
       </div>
       {draft === null ? (
-        <div className="prose">
-          {person.info.split(/\n\s*\n/).map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
-        </div>
+        <RichText text={person.info} />
       ) : (
         <div className="description-editor">
-          <textarea
+          <RichTextEditor
             autoFocus
-            rows={7}
-            aria-label={t("description")}
+            label={t("description")}
             placeholder={t("descriptionPlaceholder")}
             value={draft}
             disabled={isSaving}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={setDraft}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) save();
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                save();
+              }
               if (event.key === "Escape" && !isDirty) {
                 event.stopPropagation();
                 setDraft(null);
@@ -328,7 +327,7 @@ const Life = ({ person }) => {
   );
 };
 
-export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhoto }) => {
+export const PersonPanel = ({ person, photos, onClose, onEdit, onOpenPhoto }) => {
   const { t, locale, canEdit, addPhotos, uploads } = useApp();
   const fileRef = useRef(null);
   const headingRef = useRef(null);
@@ -385,13 +384,6 @@ export const PersonPanel = ({ person, photos, range, onClose, onEdit, onOpenPhot
             </li>
           )}
         </ul>
-        {life.birth !== null && (
-          <div className="header-life">
-            <LifeBar person={person} range={range} />
-            <span>{range.min}</span>
-            <span>{range.max}</span>
-          </div>
-        )}
         {canEdit && (
           <div className="button-row">
             <button type="button" className="button" onClick={onEdit}>

@@ -222,7 +222,7 @@ const App = () => {
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
-        event.target.closest?.("input, textarea, select, button, a, summary")
+        event.target.closest?.("input, textarea, select, button, a, summary, [contenteditable]")
       ) {
         return;
       }
@@ -487,7 +487,6 @@ const App = () => {
               <PersonPanel
                 person={person}
                 photos={photos}
-                range={range}
                 onClose={() => selectPerson("")}
                 onEdit={async () => {
                   if (await canLeave()) setForm("edit");

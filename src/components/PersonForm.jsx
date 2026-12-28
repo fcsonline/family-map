@@ -4,6 +4,7 @@ import { freeId } from "../family";
 import { cropPortrait } from "../images";
 import { useApp } from "../ui";
 import { Avatar, PersonChip, PersonFinder } from "./Common";
+import { RichTextEditor } from "./RichText";
 
 const empty = {
   id: "",
@@ -21,7 +22,9 @@ const Field = ({ label, children }) => {
   const id = useId();
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </label>
       {children(id)}
     </div>
   );
@@ -221,12 +224,11 @@ export const PersonForm = ({ person, preset, sibling, onSaved, onCancel, onDelet
       </div>
       <Field label={t("description")}>
         {(id) => (
-          <textarea
-            id={id}
-            rows={5}
+          <RichTextEditor
+            labelledBy={`${id}-label`}
             placeholder={t("descriptionPlaceholder")}
             value={draft.info}
-            onChange={onInput("info")}
+            onChange={set("info")}
           />
         )}
       </Field>

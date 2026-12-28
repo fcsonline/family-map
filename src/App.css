@@ -413,34 +413,6 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.life-bar {
-  position: relative;
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-}
-
-.life-bar.is-unknown {
-  background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px);
-}
-
-.life-span {
-  position: absolute;
-  inset-block: 0;
-  min-width: 4px;
-  border-radius: 2px;
-  background: var(--line-strong);
-}
-
-.life-span.is-alive {
-  background: var(--leaf);
-}
-
-.life-span.is-open {
-  background: linear-gradient(90deg, var(--line-strong), transparent);
-}
-
 /* Finder: search, parents and photo tags */
 
 .finder {
@@ -865,25 +837,6 @@ textarea {
   font-weight: 600;
 }
 
-.header-life {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  row-gap: 5px;
-  width: 100%;
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.header-life .life-bar {
-  grid-column: 1 / -1;
-  height: 6px;
-}
-
-.header-life span:last-child {
-  text-align: end;
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -910,6 +863,79 @@ textarea {
   overflow-wrap: anywhere;
   text-wrap: pretty;
   white-space: pre-line;
+}
+
+.prose a,
+.rich-text a {
+  color: var(--leaf);
+  text-underline-offset: 3px;
+}
+
+.rich-editor {
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.rich-editor:has(.rich-text:focus) {
+  outline: 2px solid var(--leaf);
+  outline-offset: -1px;
+}
+
+.rich-tools {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rich-tools .icon-button {
+  width: 36px;
+  height: 34px;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+.rich-tools .icon-button[aria-pressed="true"] {
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+
+.rich-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rich-link input {
+  flex: 1 1 160px;
+  width: auto;
+}
+
+.rich-link .form-error {
+  width: 100%;
+  font-size: 14px;
+}
+
+.rich-text {
+  position: relative;
+  min-height: 130px;
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.rich-text.is-empty::before {
+  position: absolute;
+  inset-inline: 12px;
+  color: var(--muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
 }
 
 .description-editor {

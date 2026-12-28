@@ -16,10 +16,13 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - CSV import/export and printing.
 - Data kept in the browser, or on your own server (SQLite and files).
 
+Descriptions can have bold, italic and links. They are stored as plain text, also in CSV files: `**bold**`, `*italic*` and `[text](https://example.org)`.
+
 ### Keyboard
 
 - `/` or `Ctrl+K`: search
 - `e`: edit the open person (when unlocked)
+- `Ctrl+B`, `Ctrl+I`, `Ctrl+K`: bold, italic and link in a description
 - `Ctrl+Enter`: save a description
 - `Esc`: close the open panel or dialog
 

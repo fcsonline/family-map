@@ -38,22 +38,6 @@ export const Avatar = ({ person, className = "" }) => {
   );
 };
 
-// When someone lived, on the same scale as everybody else in the family.
-export const LifeBar = ({ person, range }) => {
-  const { birth, end, isAlive } = getLife(person);
-  if (birth === null) return <span className="life-bar is-unknown" />;
-  const place = (value) =>
-    `${Math.min(Math.max((value - range.min) / (range.max - range.min || 1), 0), 1) * 100}%`;
-  return (
-    <span className="life-bar">
-      <span
-        className={`life-span ${isAlive ? "is-alive" : ""} ${end === null ? "is-open" : ""}`}
-        style={{ left: place(birth), right: `calc(100% - ${place(end ?? birth + 30)})` }}
-      />
-    </span>
-  );
-};
-
 export const PersonChip = ({ person, note, onClick, ...props }) => (
   <button type="button" className="person-chip" onClick={onClick} {...props}>
     <Avatar person={person} />
