@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parsePeopleCsv, slugifyId } from "../shared/people.js";
-import { formatDate, getAgeYears, getYearFromDate, isBefore, isIsoDate } from "../src/dates.js";
+import { formatDate, getAgeYears, getLifeRange, getYearFromDate, isBefore, isIsoDate } from "../src/dates.js";
 import { alignGenerations, buildPartnerGroups } from "../src/familyLayout.js";
 
 test("CSV import accepts the sample file and rejects files it cannot trust", () => {
@@ -50,6 +50,14 @@ test("dates do not depend on the time zone", () => {
 
 const couples = (...pairs) =>
   new Map(pairs.map((partners) => [partners.join("__"), { id: partners.join("__"), partners }]));
+
+test("following someone goes from their birth to their death, or today", () => {
+  const range = (birth_day, death_day = "") => getLifeRange({ birth_day, death_day }, 2026);
+  assert.deepEqual(range("1940-03-04", "2005"), { min: 1940, max: 2005 });
+  assert.deepEqual(range("1990"), { min: 1990, max: 2026 });
+  assert.deepEqual(range("1850"), { min: 1850, max: 1940 });
+  assert.equal(range(""), null);
+});
 
 test("remarried people appear once, next to their partners", () => {
   assert.deepEqual(buildPartnerGroups(couples(["a", "b"]))[0].members, ["a", "b"]);

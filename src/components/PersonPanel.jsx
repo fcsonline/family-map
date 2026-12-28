@@ -5,13 +5,15 @@ import {
   LuMapPin,
   LuPencil,
   LuPlus,
+  LuSearch,
   LuX,
 } from "react-icons/lu";
+import { joinIds, splitIds } from "../../shared/people.js";
 import { mediaUrl } from "../config";
 import { formatDate, getAgeYears, getLife } from "../dates";
 import { lifeEvents } from "../events";
-import { useApp } from "../ui";
-import { Avatar, HistoryEvent, PersonChip } from "./Common";
+import { mapUrl, useApp } from "../ui";
+import { Avatar, HistoryEvent, PersonChip, PersonFinder } from "./Common";
 import { RichText, RichTextEditor } from "./RichText";
 
 const Description = ({ person }) => {
@@ -106,7 +108,11 @@ const Description = ({ person }) => {
 };
 
 const Relatives = ({ person }) => {
-  const { t, canEdit, family, selectPerson, startAdding } = useApp();
+  const { t, canEdit, family, savePerson, notify, selectPerson, startAdding } = useApp();
+  const [isPicking, setIsPicking] = useState(false);
+  useEffect(() => {
+    if (!canEdit) setIsPicking(false);
+  }, [canEdit]);
   const { father, mother, partners, siblings, children } = family.relativesOf(person.id);
   const parents = [father, mother].filter(Boolean);
   const role = family.parentRoleOf(person.id);
@@ -122,9 +128,20 @@ const Relatives = ({ person }) => {
     </button>
   );
   const addChild = () => {
-    const mine = role || "father";
     const other = partners.length === 1 ? partners[0].id : "";
+    const mine = role || (family.parentRoleOf(other) === "father" ? "mother" : "father");
     startAdding({ [mine]: person.id, [mine === "father" ? "mother" : "father"]: other });
+  };
+  const linkPartner = async (partner) => {
+    setIsPicking(false);
+    try {
+      await savePerson({
+        ...person,
+        partners: joinIds([...splitIds(person.partners), partner.id]),
+      });
+    } catch {
+      notify(t("saveFailed"), "error");
+    }
   };
   const group = (key, list, addButtons) => {
     const extra = canEdit && addButtons;
@@ -165,7 +182,39 @@ const Relatives = ({ person }) => {
           </div>
         ),
       )}
-      {group("partners", partners)}
+      {group(
+        "partners",
+        partners,
+        isPicking ? (
+          <PersonFinder
+            autoFocus
+            label={t("pickPartner")}
+            placeholder={t("pickPerson")}
+            people={family
+              .partnerOptionsOf(person.id)
+              .filter((entry) => !partners.includes(entry))}
+            onPick={linkPartner}
+            onCancel={() => setIsPicking(false)}
+          />
+        ) : (
+          <div className="add-pair">
+            <button
+              type="button"
+              className="add-row"
+              onClick={() => startAdding({ partners: person.id })}
+            >
+              <LuPlus />
+              {t("addPartner")}
+            </button>
+            {family.people.length > 1 && (
+              <button type="button" className="add-row" onClick={() => setIsPicking(true)}>
+                <LuSearch />
+                {t("pickPartner")}
+              </button>
+            )}
+          </div>
+        ),
+      )}
       {group(
         "siblings",
         siblings,
@@ -380,7 +429,15 @@ export const PersonPanel = ({ person, photos, onClose, onEdit, onOpenPhoto }) =>
           {person.birth_place && (
             <li>
               <LuMapPin />
-              <span>{person.birth_place}</span>
+              <a
+                className="article"
+                href={mapUrl(person.birth_place)}
+                target="_blank"
+                rel="noreferrer"
+                title={t("openMap")}
+              >
+                {person.birth_place}
+              </a>
             </li>
           )}
         </ul>
@@ -417,7 +474,7 @@ export const PersonPanel = ({ person, photos, onClose, onEdit, onOpenPhoto }) =>
         onAdd={() => fileRef.current.click()}
         onOpen={onOpenPhoto}
       />
-      <Relatives person={person} />
+      <Relatives key={`relatives-${person.id}`} person={person} />
       <Life person={person} />
     </div>
   );

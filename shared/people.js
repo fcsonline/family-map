@@ -9,11 +9,18 @@ export const PERSON_FIELDS = [
   "birth_place",
   "father",
   "mother",
+  "partners",
   "avatar_url",
   "info",
 ];
 
 const normalizeId = (value) => (value ? value.trim() : "");
+
+// Partners are stored as text, their IDs separated by semicolons: "ann;eve".
+export const splitIds = (value) => [
+  ...new Set((value || "").split(";").map(normalizeId).filter(Boolean)),
+];
+export const joinIds = (ids) => ids.join(";");
 
 export const normalizePerson = (row) => ({
   id: normalizeId(row.id),
@@ -23,6 +30,7 @@ export const normalizePerson = (row) => ({
   birth_place: row.birth_place?.trim() || "",
   father: normalizeId(row.father),
   mother: normalizeId(row.mother),
+  partners: joinIds(splitIds(row.partners).filter((id) => id !== normalizeId(row.id))),
   avatar_url: row.avatar_url?.trim() || "",
   info: row.info?.trim() || "",
 });

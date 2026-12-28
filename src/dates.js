@@ -75,6 +75,14 @@ export const getLife = (person, currentYear = new Date().getFullYear()) => {
   return { birth, death, isDeceased, isAlive, end };
 };
 
+// The years to travel through when following one person, from their birth to
+// their death, or to today. Null when their birth is unknown.
+export const getLifeRange = (person, currentYear = new Date().getFullYear()) => {
+  const { birth, end } = getLife(person, currentYear);
+  if (birth === null) return null;
+  return { min: birth, max: Math.max(birth, end ?? Math.min(birth + 90, currentYear)) };
+};
+
 export const formatLifespan = (person) => {
   const { birth, death, isDeceased, isAlive } = getLife(person);
   if (birth === null && !isDeceased) return "";

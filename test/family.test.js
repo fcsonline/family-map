@@ -113,7 +113,8 @@ test("any mix of records gets a tree without overlapping cards", () => {
     const people = Array.from({ length: size }, (_item, index) => {
       const limit = round % 3 ? index : size;
       const parent = () => (limit && random(3) ? `p${random(limit)}` : "");
-      return person(`p${index}`, { father: parent(), mother: parent() });
+      const partners = random(4) ? "" : `p${random(size)}`;
+      return person(`p${index}`, { father: parent(), mother: parent(), partners });
     });
     const { positions, lines, meetings } = layoutFamily(buildFamily(people));
     assert.equal(positions.size, size);
@@ -145,6 +146,25 @@ test("relatives include half-siblings and every partner", () => {
   assert.deepEqual(ids(remarried.relativesOf("ann").siblings), ["ben", "cat"]);
   assert.deepEqual(ids(remarried.relativesOf("dad").partners), ["mum", "second"]);
   assert.deepEqual(ids(remarried.relativesOf("dad").children), ["ann", "ben", "cat"]);
+});
+
+test("partners do not need children, and one record is enough", () => {
+  const ids = (list) => list.map((entry) => entry.id).sort();
+  const family = buildFamily([
+    ...couple("a", ["son", "daughter"]),
+    person("wife", { partners: " son ; son; wife; ghost" }),
+    person("ex", { partners: "son" }),
+    person("a-friend", { partners: "a-mum;a-dad" }),
+  ]);
+  assert.equal(family.byId.get("wife").partners, "son;ghost");
+  assert.deepEqual(ids(family.relativesOf("son").partners), ["ex", "wife"]);
+  assert.deepEqual(ids(family.relativesOf("wife").partners), ["son"]);
+  assert.deepEqual(ids(family.relativesOf("a-dad").partners), ["a-friend", "a-mum"]);
+  assert.deepEqual(family.couples.get("a-dad__a-mum").children.length, 2);
+  assert.deepEqual(ids(family.partnerOptionsOf("son")), ["a-friend", "daughter", "ex", "wife"]);
+  const { positions, meetings } = layoutFamily(family);
+  assert.equal(positions.get("wife").y, positions.get("son").y);
+  assert.ok(meetings.some(({ partners }) => ids(partners.map((id) => ({ id }))).join() === "son,wife"));
 });
 
 test("search ignores accents and capitals", () => {

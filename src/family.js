@@ -1,4 +1,4 @@
-import { slugifyId } from "../shared/people.js";
+import { slugifyId, splitIds } from "../shared/people.js";
 
 // Who is related to whom.
 export const fold = (value) =>
@@ -62,6 +62,24 @@ export const buildFamily = (people) => {
     coupleOfChild.set(person.id, id);
   });
 
+  // Partners written down on either of the two records count for both.
+  const declaredOf = new Map();
+  const declare = (id, partner) =>
+    declaredOf.set(id, new Set([...(declaredOf.get(id) || []), partner]));
+  people.forEach((person) =>
+    splitIds(person.partners).forEach((partner) => {
+      if (partner === person.id || !byId.has(partner)) return;
+      declare(person.id, partner);
+      declare(partner, person.id);
+      const partners = [person.id, partner].sort();
+      const id = partners.join("__");
+      if (couples.has(id)) return;
+      partners.sort((left, right) => byId.get(left).name.localeCompare(byId.get(right).name));
+      couples.set(id, { id, partners, children: [] });
+    }),
+  );
+  const declaredPartnersOf = (id) => [...(declaredOf.get(id) || [])];
+
   const lookUp = (ids) =>
     [...new Set(ids)].map((id) => byId.get(id)).filter(Boolean);
 
@@ -73,9 +91,12 @@ export const buildFamily = (people) => {
     return {
       father: byId.get(person.father) || null,
       mother: byId.get(person.mother) || null,
-      partners: lookUp(
-        children.flatMap((child) => [child.father, child.mother]).filter((other) => other !== id),
-      ),
+      partners: lookUp([
+        ...children
+          .flatMap((child) => [child.father, child.mother])
+          .filter((other) => other !== id),
+        ...declaredPartnersOf(id),
+      ]),
       siblings: lookUp(parents.flatMap((parent) => childrenOf.get(parent) || []))
         .filter((sibling) => sibling.id !== id)
         .sort(byBirth),
@@ -96,6 +117,23 @@ export const buildFamily = (people) => {
     return found;
   };
 
+  // Everyone except the person and their direct line, up and down.
+  const partnerOptionsOf = (id) => {
+    const excluded = descendantsOf(id).add(id);
+    const queue = [id];
+    const seen = new Set(queue);
+    while (queue.length) {
+      const person = byId.get(queue.pop());
+      [person?.father, person?.mother].forEach((parent) => {
+        if (!byId.has(parent) || seen.has(parent)) return;
+        seen.add(parent);
+        excluded.add(parent);
+        queue.push(parent);
+      });
+    }
+    return people.filter((person) => !excluded.has(person.id));
+  };
+
   // Which parent this person is recorded as, or "" when nobody lists them yet.
   const parentRoleOf = (id) => {
     const child = byId.get(childrenOf.get(id)?.[0]);
@@ -109,5 +147,16 @@ export const buildFamily = (people) => {
       .map((role) => ({ person, role })),
   );
 
-  return { people, byId, couples, coupleOfChild, relativesOf, descendantsOf, parentRoleOf, issues };
+  return {
+    people,
+    byId,
+    couples,
+    coupleOfChild,
+    relativesOf,
+    declaredPartnersOf,
+    partnerOptionsOf,
+    descendantsOf,
+    parentRoleOf,
+    issues,
+  };
 };

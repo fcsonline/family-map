@@ -8,10 +8,12 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Person panel with dates, description, photos, family and a timeline of their life. Every person has their own address (`#/person/<id>`).
 - Photos for each person, with tagged faces. Point at the picture (or tap it) to see the tags, or at a name to see just that one. Click a tag to go to that person.
 - Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). Each one links to Wikipedia. To add events, edit `src/events.js` and `src/wikipedia.js`.
-- Time travel: move through the years to see who was alive and what happened.
+- Time travel: move through the years to see who was alive and what happened. Follow one person to go from their birth to their death (or today), with their age and what happened in their family.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
-- Quick ways to add a father, mother, sibling or child from someone's panel.
+- Quick ways to add a father, mother, partner, sibling or child from someone's panel.
+- Couples with or without children. Link two people who are already in the tree from either one's panel.
+- Birth places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
@@ -78,6 +80,7 @@ Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are n
 "Import CSV" replaces everyone in the tree:
 
 - To bring people back, unzip an export and import its `people.csv`. Photos are not imported.
+- `partners` holds the IDs of someone's partners, separated by semicolons. Writing it on one of the two is enough, and parents of the same child are partners without it. Files without this column still work.
 - Files with missing `id`/`name` columns, missing or repeated IDs, or unbalanced quotes are rejected and your current data is kept.
 - Importing keeps the stored photos; their tags reappear for people with the same ID.
 - For a backup you can restore in full in self-hosted mode, copy the whole `/data` folder.

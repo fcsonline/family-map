@@ -49,7 +49,9 @@ const PersonCard = memo(({ data: { person } }) => {
       aria-pressed={isSelected}
       className={`card ${isSelected ? "is-selected" : ""} ${isFaded ? "is-faded" : ""} ${
         view.matchIds?.has(person.id) ? "is-match" : ""
-      } ${view.issueIds.has(person.id) ? "has-issue" : ""} ${time}`}
+      } ${view.issueIds.has(person.id) ? "has-issue" : ""} ${
+        view.travelerId === person.id ? "is-traveler" : ""
+      } ${time}`}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
@@ -231,6 +233,10 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
 
   useEffect(() => {
     controlsRef.current = {
+      center: (id) => {
+        const position = layout.positions.get(id);
+        if (position) centerOn(position, Math.min(Math.max(flow.getViewport().zoom, 0.7), 1.1), duration);
+      },
       // Paper has its own shape: resize the canvas to it, print, and go back.
       print: async () => {
         const before = flow.getViewport();
@@ -249,7 +255,7 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
         flow.setViewport(before);
       },
     };
-  }, [flow, controlsRef]);
+  }, [flow, controlsRef, layout, centerOn, duration]);
 
   return (
     <ReactFlow
@@ -286,7 +292,7 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
   );
 };
 
-export const FamilyCanvas = ({ matchIds, issueIds, year, ...props }) => {
+export const FamilyCanvas = ({ matchIds, issueIds, year, travelerId, ...props }) => {
   const { family, selectedId, onSelect } = props;
   const closeIds = useMemo(() => {
     if (!family.byId.has(selectedId)) return null;
@@ -299,8 +305,8 @@ export const FamilyCanvas = ({ matchIds, issueIds, year, ...props }) => {
     );
   }, [family, selectedId]);
   const view = useMemo(
-    () => ({ selectedId, closeIds, matchIds, issueIds, year, onSelect }),
-    [selectedId, closeIds, matchIds, issueIds, year, onSelect],
+    () => ({ selectedId, closeIds, matchIds, issueIds, year, travelerId, onSelect }),
+    [selectedId, closeIds, matchIds, issueIds, year, travelerId, onSelect],
   );
   return (
     <ViewContext value={view}>
