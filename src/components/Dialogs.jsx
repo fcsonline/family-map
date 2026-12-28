@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LuDatabase, LuExternalLink, LuHardDrive } from "react-icons/lu";
 import { PERSON_FIELDS } from "../../shared/people.js";
-import { commitSha, dataMode, repoUrl } from "../config";
+import { buildDate, commitSha, dataMode, repoUrl, withBasePath } from "../config";
 import { LOCALES, REGIONS } from "../events";
 import { useApp } from "../ui";
 import { Dialog } from "./Common";
@@ -153,12 +153,53 @@ export const StorageDialog = ({ onClose }) => {
         <a href={`${repoUrl}#data-modes`} target="_blank" rel="noreferrer">
           {t("storageDocs")} <LuExternalLink />
         </a>
-        {commitSha && (
-          <a href={`${repoUrl}/commit/${commitSha}`} target="_blank" rel="noreferrer">
-            {t("version", { sha: commitSha.slice(0, 7) })} <LuExternalLink />
-          </a>
-        )}
       </p>
+    </Dialog>
+  );
+};
+
+export const AboutDialog = ({ onClose }) => {
+  const { t, locale } = useApp();
+  return (
+    <Dialog title={t("about")} onClose={onClose}>
+      <div className="about-app">
+        <img src={withBasePath("/favicon.png")} alt="" />
+        <div>
+          <strong>{t("title")}</strong>
+          <p>{t("aboutBody")}</p>
+        </div>
+      </div>
+      <dl className="about-facts">
+        <dt>{t("aboutSource")}</dt>
+        <dd>
+          <a href={repoUrl} target="_blank" rel="noreferrer">
+            {repoUrl.replace(/^https?:\/\//, "")} <LuExternalLink />
+          </a>
+        </dd>
+        <dt>{t("aboutCommit")}</dt>
+        <dd>
+          {commitSha ? (
+            <a
+              href={`${repoUrl}/commit/${commitSha}`}
+              target="_blank"
+              rel="noreferrer"
+              title={commitSha}
+            >
+              <code>{commitSha.slice(0, 7)}</code> <LuExternalLink />
+            </a>
+          ) : (
+            t("aboutUnknown")
+          )}
+        </dd>
+        <dt>{t("aboutBuilt")}</dt>
+        <dd>
+          {new Date(buildDate).toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}
+        </dd>
+        <dt>{t("aboutData")}</dt>
+        <dd>{t(dataMode === "api" ? "storageApi" : "storageLocal")}</dd>
+        <dt>{t("aboutLicense")}</dt>
+        <dd>MIT</dd>
+      </dl>
     </Dialog>
   );
 };

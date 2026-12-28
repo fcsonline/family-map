@@ -16,6 +16,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Birth places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
+- About: project name, source code, commit and build date of the running version, in the "More" menu.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
 - Data kept in the browser, or on your own server (SQLite and files).
 
@@ -64,7 +65,7 @@ npm run server
 - `VITE_API_BASE_URL` sets the API base URL prefix. It is joined with `VITE_BASE_PATH` for relative paths; leave empty to use same-origin under the app base path.
 - `VITE_BASE_PATH` sets the build base path when serving the app from a subpath (example: `/family-map/`). Use `relative` to emit relative asset URLs.
 - `ALLOWED_ORIGINS` (API server, runtime) is a comma-separated list of other websites allowed to call the API, such as `https://family.example.com`. Only needed when the UI is served from a different origin than the API; by default other websites are blocked. Behind a reverse proxy over plain HTTP, forward the original `Host` (or `X-Forwarded-Host`) header, or list your address here.
-- `VITE_GIT_COMMIT` sets the commit shown under "Where data is stored"; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
+- `VITE_GIT_COMMIT` sets the commit shown under "About" in the "More" menu; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
 
 Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are not supported here.
 
