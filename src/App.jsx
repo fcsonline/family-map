@@ -1,6 +1,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuPlus, LuTriangleAlert, LuUpload } from "react-icons/lu";
 import { EXPORT_FILENAME } from "../shared/export.js";
+import { joinIds, splitIds } from "../shared/people.js";
 import "./App.css";
 import { ConfirmDialog, ImportDialog, SettingsDialog, StorageDialog } from "./components/Dialogs";
 import { FamilyCanvas } from "./components/FamilyCanvas";
@@ -10,7 +11,7 @@ import { PhotoViewer } from "./components/PhotoViewer";
 import { StatsDialog } from "./components/StatsDialog";
 import { TimeTravel } from "./components/TimeTravel";
 import { TopBar } from "./components/TopBar";
-import { getLife } from "./dates";
+import { getLife, getLifeRange } from "./dates";
 import { LOCALES, REGIONS } from "./events";
 import { buildFamily, freeId, peopleToFill, searchPeople } from "./family";
 import { makeTranslate } from "./i18n";
@@ -90,6 +91,8 @@ const App = () => {
   const [uploads, setUploads] = useState({});
   const [term, setTerm] = useState("");
   const [year, setYear] = useState(null);
+  // Whose life the time travel follows; "" for everyone.
+  const [travelerId, setTravelerId] = useState("");
   const [isIssueListOpen, setIsIssueListOpen] = useState(false);
   const dirtyRef = useRef(false);
   const isExportingRef = useRef(false);
@@ -107,6 +110,8 @@ const App = () => {
     const first = births.length ? Math.min(...births) : currentYear - 100;
     return { min: Math.floor(first / 10) * 10, max: currentYear };
   }, [people]);
+  const traveler = family.byId.get(travelerId);
+  const travelRange = (traveler && getLifeRange(traveler)) || range;
   const matchIds = useMemo(
     () => (term.trim() ? new Set(searchPeople(people, term).map((entry) => entry.id)) : null),
     [people, term],
@@ -187,6 +192,13 @@ const App = () => {
     writeRoute(id, { replace: true });
     setSelectedId(id);
     setForm({ ...form, quick: { ...form.quick, index: index + step } });
+  };
+  // Following someone starts the year they were born.
+  const travelWith = (id) => {
+    const own = family.byId.has(id) && getLifeRange(family.byId.get(id));
+    setTravelerId(own ? id : "");
+    setYear(own ? own.min : (year ?? range.min));
+    if (own) canvasRef.current?.center(id);
   };
   const toggleLock = async () => {
     if (!canEdit) {
@@ -331,6 +343,16 @@ const App = () => {
     }
     show(relative.id);
   };
+  // Takes `id` off the records of these partners.
+  const unlinkPartners = async (id, partnerIds) => {
+    for (const partnerId of partnerIds) {
+      const partner = family.byId.get(partnerId);
+      const ids = splitIds(partner?.partners);
+      if (ids.includes(id)) {
+        await savePerson({ ...partner, partners: joinIds(ids.filter((other) => other !== id)) });
+      }
+    }
+  };
   const removePerson = async () => {
     const confirmed = await ask({
       title: t("deleteTitle", { name: person.name }),
@@ -340,6 +362,8 @@ const App = () => {
     });
     if (!confirmed) return;
     try {
+      // Otherwise someone new who gets the same ID would inherit the partners.
+      await unlinkPartners(person.id, family.declaredPartnersOf(person.id));
       await data.deletePerson(person.id);
       dirtyRef.current = false;
       show("");
@@ -379,6 +403,7 @@ const App = () => {
     startAdding,
     addPhotos,
     savePerson,
+    unlinkPartners,
     uploadPortrait: data.uploadPortrait,
     updatePhoto: data.updatePhoto,
     deletePhoto: data.deletePhoto,
@@ -441,6 +466,7 @@ const App = () => {
                 matchIds={matchIds}
                 issueIds={issueIds}
                 year={year}
+                travelerId={year === null ? "" : travelerId}
                 panelWidth={isPanelOpen && isWide ? PANEL_WIDTH : 0}
                 controlsRef={canvasRef}
               />
@@ -458,7 +484,7 @@ const App = () => {
           onLock={toggleLock}
           onStats={() => setDialog("stats")}
           isTimeOpen={year !== null}
-          onTime={() => setYear(year === null ? range.min : null)}
+          onTime={() => (year === null ? travelWith(selectedId) : setYear(null))}
           onImport={() => setDialog("import")}
           onExport={exportData}
           onPrint={() => canvasRef.current?.print()}
@@ -501,7 +527,9 @@ const App = () => {
 
         {year !== null && (
           <TimeTravel
-            range={range}
+            range={travelRange}
+            traveler={travelRange === range ? null : traveler}
+            onTraveler={travelWith}
             year={year}
             onYear={setYear}
             onClose={() => setYear(null)}

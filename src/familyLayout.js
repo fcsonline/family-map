@@ -498,7 +498,9 @@ export const layoutFamily = (family) => {
     // and the next row moves down when they need more room.
     let y = 0;
     rows.forEach((row) => {
-      const depth = assignLanes(families.filter(({ unit }) => unit.row === row[0].row));
+      const depth = assignLanes(
+        families.filter(({ unit, ends }) => ends.length && unit.row === row[0].row),
+      );
       row.forEach((unit) => {
         unit.y = y;
       });

@@ -65,7 +65,7 @@ test("the server exports people, photos and portraits in one ZIP", async () => {
     { type: "image/png" },
   );
   const portrait = await post("/api/uploads", { name: "Ana", file: image });
-  const csv = `id,name,avatar_url\nana,Ana Peña,${portrait.url}\nbob,Bob,/uploads/../family-map.db`;
+  const csv = `id,name,avatar_url,partners\nana,Ana Peña,${portrait.url},bob\nbob,Bob,/uploads/../family-map.db,`;
   await post("/api/import", { file: new File([csv], "people.csv") });
   const first = await post("/api/photos", { person_id: "ana", file: image });
   const second = await post("/api/photos", { person_id: "ana", file: image });
@@ -96,6 +96,7 @@ test("the server exports people, photos and portraits in one ZIP", async () => {
 
   // people.csv can be imported again as it is.
   const people = await (await fetch(`${base}/api/people`)).json();
+  assert.equal(people.find(({ id }) => id === "ana").partners, "bob");
   assert.deepEqual(parsePeopleCsv(files.get("people.csv").toString()), people);
 
   const [row] = readCsv(files.get("photos.csv"));

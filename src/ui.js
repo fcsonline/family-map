@@ -47,3 +47,6 @@ export const writeRoute = (id, { replace = false } = {}) =>
     "",
     id ? `#/person/${encodeURIComponent(id)}` : window.location.pathname + window.location.search,
   );
+
+export const mapUrl = (place) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;

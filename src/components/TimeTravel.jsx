@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { LuPause, LuPlay, LuX } from "react-icons/lu";
 import { getLife, getYearFromDate } from "../dates";
-import { historyBetween } from "../events";
+import { historyBetween, lifeEvents } from "../events";
 import { useApp } from "../ui";
-import { HistoryEvent } from "./Common";
+import { HistoryEvent, PersonChip, PersonFinder } from "./Common";
 
 const SPEEDS = [1, 2, 4];
 
-export const TimeTravel = ({ range, year, onYear, onClose }) => {
+export const TimeTravel = ({ range, traveler, onTraveler, year, onYear, onClose }) => {
   const { t, family, locale, regions, selectPerson } = useApp();
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(2);
@@ -26,8 +26,29 @@ export const TimeTravel = ({ range, year, onYear, onClose }) => {
     const { birth, end } = getLife(person);
     return birth !== null && birth <= year && (end === null || end >= year);
   }).length;
-  const news = useMemo(
-    () => [
+  const travelers = useMemo(
+    () => family.people.filter((person) => getLife(person).birth !== null),
+    [family],
+  );
+  const follow = (id) => {
+    setIsPlaying(false);
+    onTraveler(id);
+  };
+  const news = useMemo(() => {
+    // Following someone: only what mattered in their life, told from their side.
+    if (traveler) {
+      return lifeEvents(traveler, family, regions, locale)
+        .filter((event) => event.year <= year && year <= (event.endYear ?? event.year))
+        .map((event) => {
+          if (event.kind === "history") return { text: event.title, event };
+          if (event.person) {
+            return { person: event.person, text: t(event.kind, { name: event.person.name }) };
+          }
+          const key = event.kind === "born" ? "personBorn" : "personDied";
+          return { person: traveler, text: t(key, { name: traveler.name }) };
+        });
+    }
+    return [
       ...family.people
         .filter((person) => getYearFromDate(person.birth_day) === year)
         .map((person) => ({ person, text: t("personBorn", { name: person.name }) })),
@@ -35,12 +56,32 @@ export const TimeTravel = ({ range, year, onYear, onClose }) => {
         .filter((person) => getYearFromDate(person.death_day) === year)
         .map((person) => ({ person, text: t("personDied", { name: person.name }) })),
       ...historyBetween(year, year, regions, locale).map((event) => ({ text: event.title, event })),
-    ],
-    [family, year, regions, locale, t],
-  );
+    ];
+  }, [traveler, family, year, regions, locale, t]);
 
   return (
     <section className="time" aria-label={t("timeTravel")}>
+      <div className="time-who">
+        {traveler ? (
+          <>
+            <PersonChip
+              person={traveler}
+              note={t("age", { age: year - range.min })}
+              onClick={() => selectPerson(traveler.id)}
+            />
+            <button type="button" className="text-button" onClick={() => follow("")}>
+              {t("travelEveryone")}
+            </button>
+          </>
+        ) : (
+          <PersonFinder
+            label={t("travelWith")}
+            placeholder={t("travelWith")}
+            people={travelers}
+            onPick={(person) => follow(person.id)}
+          />
+        )}
+      </div>
       <div className="time-row">
         <button
           type="button"

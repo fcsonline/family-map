@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { LuArrowLeft, LuArrowLeftRight, LuArrowRight, LuTrash2, LuX } from "react-icons/lu";
+import { joinIds, splitIds } from "../../shared/people.js";
 import { isBefore, isFullDate, isIsoDate } from "../dates";
 import { DETAILS, freeId, peopleToFill } from "../family";
 import { cropPortrait } from "../images";
@@ -15,6 +16,7 @@ const empty = {
   birth_place: "",
   father: "",
   mother: "",
+  partners: "",
   avatar_url: "",
   info: "",
 };
@@ -64,6 +66,43 @@ const ParentField = ({ label, value, options, onChange }) => {
           />
         )
       }
+    </Field>
+  );
+};
+
+const PartnersField = ({ value, options, onChange }) => {
+  const { t, family } = useApp();
+  const ids = splitIds(value);
+  return (
+    <Field label={t("partners")}>
+      {(id) => (
+        <>
+          {ids.map((partnerId) => {
+            const partner = family.byId.get(partnerId) || { ...empty, id: partnerId, name: partnerId };
+            const remove = () => onChange(joinIds(ids.filter((other) => other !== partnerId)));
+            return (
+              <div key={partnerId} className="picked">
+                <PersonChip person={partner} onClick={remove} title={t("clear")} />
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={remove}
+                  aria-label={`${t("clear")}: ${partner.name}`}
+                >
+                  <LuX />
+                </button>
+              </div>
+            );
+          })}
+          <PersonFinder
+            inputId={id}
+            label={t("partners")}
+            people={options.filter((entry) => !ids.includes(entry.id))}
+            placeholder={t("pickPerson")}
+            onPick={(person) => onChange(joinIds([...ids, person.id]))}
+          />
+        </>
+      )}
     </Field>
   );
 };
@@ -124,8 +163,14 @@ const QuickHeader = ({ quick }) => {
 // `person` edits someone; otherwise a new person is created from `preset`.
 // `quick` walks through several people: { detail, position, total, onDetail }.
 export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, onDelete }) => {
-  const { t, family, savePerson, uploadPortrait, setDirty, notify } = useApp();
-  const initial = useMemo(() => ({ ...empty, ...preset, ...person }), [preset, person]);
+  const { t, family, savePerson, unlinkPartners, uploadPortrait, setDirty, notify } = useApp();
+  // Fixed when the form opens. Partners may be written down on their own record.
+  const [initial] = useState(() => ({
+    ...empty,
+    ...preset,
+    ...person,
+    ...(person && { partners: joinIds(family.declaredPartnersOf(person.id)) }),
+  }));
   const [draft, setDraft] = useState(initial);
   const [customId, setCustomId] = useState("");
   const [error, setError] = useState("");
@@ -157,6 +202,12 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
     return family.people.filter((entry) => entry.id !== person?.id && !younger.has(entry.id));
   }, [family, person]);
 
+  const partnerIds = splitIds(draft.partners);
+  const partnerOptions = useMemo(
+    () => (person ? family.partnerOptionsOf(person.id) : family.people),
+    [family, person],
+  );
+
   // `step` is 1 for the next person and -1 for the previous one.
   const submit = async (event, step = 1) => {
     event.preventDefault();
@@ -187,6 +238,10 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
     setError("");
     setIsBusy(true);
     try {
+      if (person) {
+        const removed = splitIds(initial.partners).filter((other) => !partnerIds.includes(other));
+        await unlinkPartners(id, removed);
+      }
       const saved = await savePerson({ ...draft, id });
       setDirty(false);
       await onSaved(saved, step);
@@ -273,7 +328,9 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
       <ParentField
         label={t("father")}
         value={draft.father}
-        options={parentOptions.filter((entry) => entry.id !== draft.mother)}
+        options={parentOptions.filter(
+          (entry) => entry.id !== draft.mother && !partnerIds.includes(entry.id),
+        )}
         onChange={set("father")}
       />
       {(draft.father || draft.mother) && (
@@ -291,13 +348,23 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
       <ParentField
         label={t("mother")}
         value={draft.mother}
-        options={parentOptions.filter((entry) => entry.id !== draft.father)}
+        options={parentOptions.filter(
+          (entry) => entry.id !== draft.father && !partnerIds.includes(entry.id),
+        )}
         onChange={set("mother")}
       />
 
       {sibling && !preset.father && !preset.mother && !draft.father && !draft.mother && (
         <p className="quiet">{t("siblingHint")}</p>
       )}
+
+      <PartnersField
+        value={draft.partners}
+        options={partnerOptions.filter(
+          (entry) => entry.id !== draft.father && entry.id !== draft.mother,
+        )}
+        onChange={set("partners")}
+      />
 
       <div className="field">
         <span className="field-label">{t("portrait")}</span>

@@ -5,6 +5,7 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
+import Database from "better-sqlite3";
 
 const PORT = 38217;
 const base = `http://127.0.0.1:${PORT}`;
@@ -12,6 +13,12 @@ const dataDir = mkdtempSync(path.join(tmpdir(), "family-map-test-"));
 let server;
 
 before(async () => {
+  // A database from before partners were stored.
+  const old = new Database(path.join(dataDir, "family-map.db"));
+  old.exec(`CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT, birth_day TEXT, death_day TEXT,
+    birth_place TEXT, father TEXT, mother TEXT, avatar_url TEXT, info TEXT);
+    INSERT INTO people (id, name, info) VALUES ('old', 'Old', 'kept')`);
+  old.close();
   server = spawn(process.execPath, ["server/index.js"], {
     cwd: new URL("..", import.meta.url),
     env: { ...process.env, PORT, DATA_DIR: dataDir, ALLOWED_ORIGINS: "https://ui.example" },
@@ -46,6 +53,18 @@ const send = (method, headers) =>
       .on("error", reject)
       .end();
   });
+
+test("a database from an earlier version keeps its people and gains partners", async () => {
+  const [old] = await (await fetch(`${base}/api/people`)).json();
+  assert.deepEqual([old.id, old.info, old.partners], ["old", "kept", ""]);
+  const response = await fetch(`${base}/api/people/old`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...old, partners: "x;y" }),
+  });
+  assert.equal((await response.json()).partners, "x;y");
+  assert.equal((await (await fetch(`${base}/api/people`)).json())[0].partners, "x;y");
+});
 
 test("a rejected import keeps the existing people", async () => {
   assert.equal((await importCsv("id,name\na,Ana\nb,Bob")).status, 200);
