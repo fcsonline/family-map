@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parsePeopleCsv, slugifyId } from "../shared/people.js";
-import { formatDate, getAgeYears, getYearFromDate } from "../src/dates.js";
+import { formatDate, getAgeYears, getYearFromDate, isBefore, isIsoDate } from "../src/dates.js";
 import { alignGenerations, buildPartnerGroups } from "../src/familyLayout.js";
 
 test("CSV import accepts the sample file and rejects files it cannot trust", () => {
@@ -21,6 +21,13 @@ test("CSV import accepts the sample file and rejects files it cannot trust", () 
 
 test("generated IDs keep accented letters", () => {
   assert.equal(slugifyId("Núria Pérez"), "nuria-perez");
+});
+
+test("partial dates are valid and compared by what they state", () => {
+  assert.ok(["1865", "1865-03", "1865-03-21"].every(isIsoDate));
+  assert.ok(!["1865-13", "21/3/1865", "about 1865"].some(isIsoDate));
+  assert.ok(isBefore("1864", "1865-03-21"));
+  assert.ok(!isBefore("1865", "1865-03-21"));
 });
 
 test("dates do not depend on the time zone", () => {

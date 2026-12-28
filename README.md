@@ -12,6 +12,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
 - Quick ways to add a father, mother, sibling or child from someone's panel.
+- Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
 - Data kept in the browser, or on your own server (SQLite and files).
@@ -24,6 +25,7 @@ Descriptions can have bold, italic and links. They are stored as plain text, als
 - `e`: edit the open person (when unlocked)
 - `Ctrl+B`, `Ctrl+I`, `Ctrl+K`: bold, italic and link in a description
 - `Ctrl+Enter`: save a description
+- `Enter`: save and go to the next person while filling in details (`Ctrl+Enter` from the description)
 - `Esc`: close the open panel or dialog
 
 ## Local development

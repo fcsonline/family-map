@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { normalizePerson, parsePeopleCsv } from "../shared/people.js";
 import { normalizePhotoDetails } from "../shared/photos.js";
 import { historyBetween, lifeEvents, LOCALES, REGIONS } from "../src/events.js";
-import { buildFamily, searchPeople } from "../src/family.js";
+import { buildFamily, peopleToFill, searchPeople } from "../src/family.js";
 import { CARD, layoutFamily } from "../src/familyLayout.js";
 import { messages } from "../src/i18n.js";
 import { familyStats } from "../src/stats.js";
@@ -169,6 +169,20 @@ test("a life only includes what happened while the person lived", () => {
   assert.ok(titles.includes("First people on the Moon"));
   assert.ok(!titles.includes("Barcelona Olympic Games"));
   assert.ok(!titles.includes("The Titanic sinks"));
+});
+
+test("the quick editor finds the people who lack a detail", () => {
+  const full = { birth_day: "1940", birth_place: "Vic", avatar_url: "a.png", info: "Baker" };
+  const people = [
+    person("full", full),
+    person("undated", { ...full, birth_day: "" }),
+    person("faceless", { ...full, avatar_url: "" }),
+  ];
+  const ids = (detail) => peopleToFill(people, detail).map(({ id }) => id);
+  assert.deepEqual(ids("any"), ["undated", "faceless"]);
+  assert.deepEqual(ids("birthDate"), ["undated"]);
+  assert.deepEqual(ids("description"), []);
+  assert.equal(ids("all").length, 3);
 });
 
 test("every text and event exists in all languages", () => {
