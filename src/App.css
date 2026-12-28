@@ -149,7 +149,7 @@ svg {
   background: none;
 }
 
-.button[aria-pressed="true"] {
+.button:is([aria-pressed="true"], .is-active) {
   background: var(--time-soft);
   color: var(--time);
 }
@@ -732,6 +732,14 @@ textarea {
 .menu-list button:is(:hover, :focus-visible) {
   outline: none;
   background: var(--leaf-soft);
+}
+
+.menu-list [aria-checked="true"] {
+  color: var(--time);
+}
+
+.menu-arrow {
+  font-size: 15px;
 }
 
 .issues {

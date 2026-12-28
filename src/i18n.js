@@ -11,6 +11,7 @@ export const messages = {
   retry: ["Try again", "Reintentar", "Torna-ho a provar", "Tentar novamente"],
   done: ["Done", "Listo", "Fet", "Concluir"],
   more: ["More", "Más", "Més", "Mais"],
+  view: ["View", "Ver", "Visualitza", "Ver"],
 
   search: ["Search people", "Buscar personas", "Cerca persones", "Buscar pessoas"],
   searchEmpty: ["Nobody matches “{term}”", "Nadie coincide con «{term}»", "Ningú coincideix amb «{term}»", "Ninguém corresponde a “{term}”"],
