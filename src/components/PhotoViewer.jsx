@@ -48,6 +48,10 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
   const [box, setBox] = useState(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  // Tags stay hidden until the picture, or a person in the sidebar, is pointed at.
+  const [showTags, setShowTags] = useState(false);
+  const [pointedId, setPointedId] = useState(null);
+  const pointerTypeRef = useRef("mouse");
 
   const index = photos.findIndex((photo) => photo.id === photoId);
   const photo = photos[index];
@@ -55,9 +59,15 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog.open) dialog.showModal();
+    // Otherwise the first tag gets the focus, and a focused tag is visible.
+    dialog.focus();
     return () => dialog.close();
   }, []);
-  useEffect(() => setBox(null), [photoId]);
+  useEffect(() => {
+    setBox(null);
+    setShowTags(false);
+    setPointedId(null);
+  }, [photoId]);
 
   const tags = useMemo(
     () =>
@@ -142,6 +152,7 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
     };
   };
   const startDrawing = (event) => {
+    pointerTypeRef.current = event.pointerType;
     if (!isTagging || event.button !== 0 || event.target.closest(".tag-picker")) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -150,6 +161,7 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
     setBox(null);
   };
   const keepDrawing = (event) => {
+    if (event.pointerType === "mouse") setShowTags(true);
     if (!dragRef.current) return;
     const from = dragRef.current;
     const to = pointAt(event);
@@ -175,6 +187,11 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
     }
   };
 
+  // Touch screens have no hover: a tap on the picture shows or hides the tags.
+  const tapPicture = () => {
+    if (!isTagging && pointerTypeRef.current !== "mouse") setShowTags(!showTags);
+  };
+
   const step = (amount) => {
     const next = photos[index + amount];
     if (next) onShow(next.id);
@@ -190,6 +207,7 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
     <dialog
       ref={dialogRef}
       className="viewer"
+      tabIndex={-1}
       aria-label={
         photo.caption || t("photoOf", { names: tags.map((tag) => tag.person.name).join(", ") })
       }
@@ -208,19 +226,23 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
       <div className="viewer-stage">
         <div
           ref={frameRef}
-          className={`viewer-frame ${isTagging ? "is-tagging" : ""}`}
+          className={`viewer-frame ${isTagging ? "is-tagging" : ""} ${
+            showTags || isTagging ? "shows-tags" : ""
+          }`}
           style={{ "--ratio": photo.width / photo.height }}
           onPointerDown={startDrawing}
           onPointerMove={keepDrawing}
           onPointerUp={finishDrawing}
           onPointerCancel={finishDrawing}
+          onPointerLeave={(event) => event.pointerType === "mouse" && setShowTags(false)}
+          onClick={tapPicture}
         >
           <img src={mediaUrl(photo.url)} alt={photo.caption} draggable={false} />
           {placed.map((tag) => (
             <button
               key={tag.person_id}
               type="button"
-              className="tag"
+              className={`tag ${tag.person_id === pointedId ? "is-pointed" : ""}`}
               style={place(tag.box)}
               tabIndex={isTagging ? -1 : 0}
               onClick={() => !isTagging && selectPerson(tag.person_id)}
@@ -293,7 +315,14 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
           <h3>{t("photoPeople")}</h3>
           <div className="viewer-people">
             {tags.map((tag) => (
-              <div key={tag.person_id} className="picked">
+              <div
+                key={tag.person_id}
+                className="picked"
+                onPointerEnter={() => setPointedId(tag.person_id)}
+                onPointerLeave={() => setPointedId(null)}
+                onFocus={() => setPointedId(tag.person_id)}
+                onBlur={() => setPointedId(null)}
+              >
                 <PersonChip
                   person={tag.person}
                   note={tag.box || !canEdit ? undefined : t("tagUnplaced")}
