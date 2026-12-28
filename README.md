@@ -7,6 +7,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Family tree with one card per person. Families without any relation are drawn apart from each other.
 - Person panel with dates, description, photos, family and a timeline of their life. Every person has their own address (`#/person/<id>`).
 - Photos for each person, with tagged faces. Point at the picture (or tap it) to see the tags, or at a name to see just that one. Click a tag to go to that person.
+- Slideshow: all the photos in fullscreen, oldest first, moving on by themselves, with their place, date and people. It is in the "More" menu.
 - Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). Each one links to Wikipedia. To add events, edit `src/events.js` and `src/wikipedia.js`.
 - Time travel: move through the years to see who was alive and what happened. Follow one person to go from their birth to their death (or today), with their age and what happened in their family.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
@@ -29,6 +30,7 @@ Descriptions can have bold, italic and links. They are stored as plain text, als
 - `Ctrl+B`, `Ctrl+I`, `Ctrl+K`: bold, italic and link in a description
 - `Ctrl+Enter`: save a description
 - `Enter`: save and go to the next person while filling in details (`Ctrl+Enter` from the description)
+- `←`, `→` and `Space`: previous photo, next photo, and pause or play in the slideshow
 - `Esc`: close the open panel or dialog
 
 ## Local development
@@ -74,7 +76,7 @@ Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are n
 "Export data" downloads `family-map.zip`:
 
 - `people.csv`: everyone in the tree.
-- `photos.csv`: file, caption, date and people of each photo. `tags` holds the person IDs and face positions as JSON. `file` is empty if the image is missing on the server.
+- `photos.csv`: file, caption, date, place and people of each photo. `tags` holds the person IDs and face positions as JSON. `file` is empty if the image is missing on the server.
 - `photos/`: all the photos, named after the first person tagged in them.
 - `portraits/`: portraits stored with the app, named after the person's ID. Portraits that link to another website stay as links in `people.csv`.
 

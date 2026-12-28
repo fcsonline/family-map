@@ -27,5 +27,6 @@ export const normalizeTags = (tags) => {
 export const normalizePhotoDetails = (photo) => ({
   caption: text(photo?.caption),
   taken_on: text(photo?.taken_on),
+  place: text(photo?.place),
   tags: normalizeTags(photo?.tags),
 });

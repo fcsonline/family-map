@@ -135,7 +135,8 @@ const objectUrls = new Map();
 const toPhoto = ({ blob, ...photo }) => {
   if (!objectUrls.has(photo.id)) objectUrls.set(photo.id, URL.createObjectURL(blob));
   const url = objectUrls.get(photo.id);
-  return { ...photo, url, thumb_url: url };
+  // Photos added by earlier versions have no place.
+  return { place: "", ...photo, url, thumb_url: url };
 };
 const forgetPhoto = (id) => {
   URL.revokeObjectURL(objectUrls.get(id));
@@ -172,7 +173,7 @@ export const localStore = {
   },
   importPeople: async (file) => replacePeople(parsePeopleCsv(await file.text())),
   exportData: async (people) => {
-    const photos = (await readPhotos()).map(({ blob, ...photo }) => ({ ...photo, url: blob }));
+    const photos = (await readPhotos()).map(({ blob, ...photo }) => ({ place: "", ...photo, url: blob }));
     // Portraits that are links to other websites are not stored here.
     const zip = makeExportZip(people, photos, (image) => (image instanceof Blob ? image : null));
     return new Response(zip, { headers: { "Content-Type": "application/zip" } }).blob();
@@ -189,6 +190,7 @@ export const localStore = {
       ...image,
       caption: "",
       taken_on: "",
+      place: "",
       created_at: new Date().toISOString(),
       tags: [{ person_id: personId, box: null }],
     };

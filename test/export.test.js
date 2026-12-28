@@ -76,7 +76,7 @@ test("the server exports people, photos and portraits in one ZIP", async () => {
   await fetch(`${base}/api/photos/${first.id}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ caption: "Summer, by the sea", taken_on: "1962", tags }),
+    body: JSON.stringify({ caption: "Summer, by the sea", taken_on: "1962", place: "Roses", tags }),
   });
 
   const response = await fetch(`${base}/api/export`);
@@ -103,6 +103,7 @@ test("the server exports people, photos and portraits in one ZIP", async () => {
   assert.equal(row.file, "photos/ana-pena.jpg");
   assert.equal(row.caption, "Summer, by the sea");
   assert.equal(row.taken_on, "1962");
+  assert.equal(row.place, "Roses");
   assert.equal(row.people, "Ana Peña; Bob");
   assert.deepEqual(JSON.parse(row.tags), tags);
 

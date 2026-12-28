@@ -64,11 +64,13 @@ test("photos are stored, tagged and cleaned up with their people", async () => {
   const saved = await update(photo.id, {
     caption: "Summer",
     taken_on: "1962",
+    place: " Roses ",
     tags: [{ person_id: "ana", box }, { person_id: "bob", box: null }],
   });
   assert.equal(saved.status, 200);
   const [stored] = await list();
   assert.equal(stored.caption, "Summer");
+  assert.equal(stored.place, "Roses");
   assert.equal(stored.tags.length, 2);
   assert.deepEqual(stored.tags.find((tag) => tag.person_id === "ana").box, box);
 

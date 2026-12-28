@@ -14,6 +14,7 @@ import { FamilyCanvas } from "./components/FamilyCanvas";
 import { PersonForm } from "./components/PersonForm";
 import { PersonPanel } from "./components/PersonPanel";
 import { PhotoViewer } from "./components/PhotoViewer";
+import { Slideshow } from "./components/Slideshow";
 import { StatsDialog } from "./components/StatsDialog";
 import { TimeTravel } from "./components/TimeTravel";
 import { TopBar } from "./components/TopBar";
@@ -488,6 +489,9 @@ const App = () => {
           isWide={isWide}
           canEdit={canEdit}
           onLock={toggleLock}
+          onSlideshow={() =>
+            photos.length ? setDialog("slideshow") : notify(t("slideshowEmpty"))
+          }
           onStats={() => setDialog("stats")}
           isTimeOpen={year !== null}
           onTime={() => (year === null ? travelWith(selectedId) : setYear(null))}
@@ -606,6 +610,16 @@ const App = () => {
               setDialog("");
               show("");
               notify(t("imported"));
+            }}
+          />
+        )}
+        {dialog === "slideshow" && photos.length > 0 && (
+          <Slideshow
+            photos={photos}
+            onClose={() => setDialog("")}
+            onSelect={(id) => {
+              setDialog("");
+              selectPerson(id);
             }}
           />
         )}

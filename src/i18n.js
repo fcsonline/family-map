@@ -76,6 +76,8 @@ export const messages = {
   photoCaptionHint: ["What is happening here?", "¿Qué ocurre aquí?", "Què hi passa, aquí?", "O que acontece aqui?"],
   photoDate: ["Date", "Fecha", "Data", "Data"],
   photoDateHint: ["For example, summer 1962", "Por ejemplo, verano de 1962", "Per exemple, estiu del 1962", "Por exemplo, verão de 1962"],
+  photoPlace: ["Place", "Lugar", "Lloc", "Local"],
+  photoPlaceHint: ["Where was it taken?", "¿Dónde se hizo?", "On es va fer?", "Onde foi tirada?"],
   photoPeople: ["In this photo", "En esta foto", "En aquesta foto", "Nesta foto"],
   photoNext: ["Next photo", "Foto siguiente", "Foto següent", "Próxima foto"],
   photoPrevious: ["Previous photo", "Foto anterior", "Foto anterior", "Foto anterior"],
@@ -158,6 +160,9 @@ export const messages = {
   livingCount: ["{count} alive", "{count} con vida", "{count} amb vida", "{count} em vida"],
   personBorn: ["{name} is born", "Nace {name}", "Neix {name}", "Nasce {name}"],
   personDied: ["{name} dies", "Muere {name}", "Mor {name}", "Morre {name}"],
+
+  slideshow: ["Slideshow", "Presentación", "Presentació", "Apresentação de fotos"],
+  slideshowEmpty: ["There are no photos yet. Add them from someone's panel.", "Aún no hay fotos. Añádelas desde el panel de una persona.", "Encara no hi ha fotos. Afegeix-les des del panell d'una persona.", "Ainda não há fotos. Adicione-as no painel de uma pessoa."],
 
   stats: ["Family in numbers", "La familia en números", "La família en xifres", "A família em números"],
   statsPeople: ["People", "Personas", "Persones", "Pessoas"],

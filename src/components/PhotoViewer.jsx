@@ -375,6 +375,14 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
               value={photo.taken_on}
               onSave={(date) => save({ taken_on: date })}
             />
+            <DetailField
+              key={`place-${photo.id}`}
+              id="photo-place"
+              label={t("photoPlace")}
+              placeholder={t("photoPlaceHint")}
+              value={photo.place}
+              onSave={(name) => save({ place: name })}
+            />
             <footer>
               <button type="button" className="text-button" disabled={isBusy} onClick={makePortrait}>
                 <LuCircleUserRound />
@@ -391,10 +399,11 @@ export const PhotoViewer = ({ photos, photoId, person, startTagging, onShow, onC
             </footer>
           </>
         ) : (
-          (photo.caption || photo.taken_on) && (
+          (photo.caption || photo.taken_on || photo.place) && (
             <section>
               {photo.caption && <p>{photo.caption}</p>}
               {photo.taken_on && <p className="quiet">{photo.taken_on}</p>}
+              {photo.place && <p className="quiet">{photo.place}</p>}
             </section>
           )
         )}
