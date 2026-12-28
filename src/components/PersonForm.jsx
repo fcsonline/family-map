@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { LuArrowLeftRight, LuTrash2, LuX } from "react-icons/lu";
-import { slugifyId } from "../../shared/people.js";
+import { freeId } from "../family";
 import { cropPortrait } from "../images";
 import { useApp } from "../ui";
 import { Avatar, PersonChip, PersonFinder } from "./Common";
@@ -65,7 +65,7 @@ const ParentField = ({ label, value, options, onChange }) => {
 };
 
 // `person` edits someone; otherwise a new person is created from `preset`.
-export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
+export const PersonForm = ({ person, preset, sibling, onSaved, onCancel, onDelete }) => {
   const { t, family, savePerson, uploadPortrait, setDirty, notify } = useApp();
   const initial = useMemo(() => ({ ...empty, ...preset, ...person }), [preset, person]);
   const [draft, setDraft] = useState(initial);
@@ -87,13 +87,6 @@ export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
     return family.people.filter((entry) => entry.id !== person?.id && !younger.has(entry.id));
   }, [family, person]);
 
-  const freeId = () => {
-    const base = slugifyId(draft.name) || "person";
-    let id = base;
-    for (let suffix = 2; family.byId.has(id); suffix += 1) id = `${base}-${suffix}`;
-    return id;
-  };
-
   const submit = async (event) => {
     event.preventDefault();
     if (isBusy) return;
@@ -105,7 +98,7 @@ export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
       setError(t("datesReversed"));
       return;
     }
-    const id = person?.id || customId.trim() || freeId();
+    const id = person?.id || customId.trim() || freeId(family.byId, draft.name);
     if (!person && family.byId.has(id)) {
       setError(t("idTaken"));
       return;
@@ -142,7 +135,10 @@ export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
   return (
     <form className="panel-content person-form" onSubmit={submit} noValidate>
       <header className="form-header">
-        <h2>{person ? t("formEdit", { name: person.name }) : t("formAdd")}</h2>
+        <h2>
+          {person && t("formEdit", { name: person.name })}
+          {!person && (sibling ? t("formSibling", { name: sibling.name }) : t("formAdd"))}
+        </h2>
         <button type="button" className="icon-button" onClick={onCancel} aria-label={t("close")}>
           <LuX />
         </button>
@@ -196,6 +192,10 @@ export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
         onChange={set("mother")}
       />
 
+      {sibling && !preset.father && !preset.mother && !draft.father && !draft.mother && (
+        <p className="quiet">{t("siblingHint")}</p>
+      )}
+
       <div className="field">
         <span className="field-label">{t("portrait")}</span>
         <div className="portrait-field">
@@ -240,7 +240,7 @@ export const PersonForm = ({ person, preset, onSaved, onCancel, onDelete }) => {
               type="text"
               disabled={Boolean(person)}
               value={person ? person.id : customId}
-              placeholder={person ? "" : freeId()}
+              placeholder={person ? "" : freeId(family.byId, draft.name)}
               onChange={(event) => setCustomId(event.target.value)}
             />
           )}

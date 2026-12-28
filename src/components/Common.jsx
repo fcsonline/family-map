@@ -39,7 +39,7 @@ export const Avatar = ({ person, className = "" }) => {
 };
 
 // When someone lived, on the same scale as everybody else in the family.
-export const LifeBar = ({ person, range, year = null }) => {
+export const LifeBar = ({ person, range }) => {
   const { birth, end, isAlive } = getLife(person);
   if (birth === null) return <span className="life-bar is-unknown" />;
   const place = (value) =>
@@ -50,7 +50,6 @@ export const LifeBar = ({ person, range, year = null }) => {
         className={`life-span ${isAlive ? "is-alive" : ""} ${end === null ? "is-open" : ""}`}
         style={{ left: place(birth), right: `calc(100% - ${place(end ?? birth + 30)})` }}
       />
-      {year !== null && <span className="life-now" style={{ left: place(year) }} />}
     </span>
   );
 };
@@ -64,6 +63,23 @@ export const PersonChip = ({ person, note, onClick, ...props }) => (
     </span>
   </button>
 );
+
+// A historical event, linked to its Wikipedia article.
+export const HistoryEvent = ({ event }) => {
+  if (!event.article) return event.title;
+  return (
+    <a
+      className="article"
+      href={event.article.url}
+      hrefLang={event.article.lang}
+      target="_blank"
+      rel="noreferrer"
+      title={`Wikipedia (${event.article.lang})`}
+    >
+      {event.title}
+    </a>
+  );
+};
 
 export const Dialog = ({ title, onClose, children, footer, className = "" }) => {
   const { t } = useApp();

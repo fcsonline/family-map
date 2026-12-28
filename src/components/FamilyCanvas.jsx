@@ -15,7 +15,7 @@ import { LuMaximize, LuMinus, LuPlus } from "react-icons/lu";
 import { formatLifespan, getLife } from "../dates";
 import { CARD, layoutFamily } from "../familyLayout";
 import { useApp } from "../ui";
-import { Avatar, LifeBar } from "./Common";
+import { Avatar } from "./Common";
 
 // What changes while browsing. Kept apart from the nodes so that selecting
 // someone or moving through time does not lay the tree out again.
@@ -65,7 +65,6 @@ const PersonCard = memo(({ data: { person } }) => {
         <span className="card-name">{person.name}</span>
         <span className="card-note">{note || t("noDates")}</span>
       </span>
-      <LifeBar person={person} range={view.range} year={view.year} />
     </div>
   );
 });
@@ -287,7 +286,7 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
   );
 };
 
-export const FamilyCanvas = ({ matchIds, issueIds, range, year, ...props }) => {
+export const FamilyCanvas = ({ matchIds, issueIds, year, ...props }) => {
   const { family, selectedId, onSelect } = props;
   const closeIds = useMemo(() => {
     if (!family.byId.has(selectedId)) return null;
@@ -300,8 +299,8 @@ export const FamilyCanvas = ({ matchIds, issueIds, range, year, ...props }) => {
     );
   }, [family, selectedId]);
   const view = useMemo(
-    () => ({ selectedId, closeIds, matchIds, issueIds, range, year, onSelect }),
-    [selectedId, closeIds, matchIds, issueIds, range, year, onSelect],
+    () => ({ selectedId, closeIds, matchIds, issueIds, year, onSelect }),
+    [selectedId, closeIds, matchIds, issueIds, year, onSelect],
   );
   return (
     <ViewContext value={view}>

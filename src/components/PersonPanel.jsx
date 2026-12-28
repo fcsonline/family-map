@@ -11,7 +11,7 @@ import { mediaUrl } from "../config";
 import { formatDate, getAgeYears, getLife } from "../dates";
 import { lifeEvents } from "../events";
 import { useApp } from "../ui";
-import { Avatar, LifeBar, PersonChip } from "./Common";
+import { Avatar, HistoryEvent, LifeBar, PersonChip } from "./Common";
 
 const Description = ({ person }) => {
   const { t, canEdit, savePerson, setDirty, notify } = useApp();
@@ -170,16 +170,19 @@ const Relatives = ({ person }) => {
       {group(
         "siblings",
         siblings,
-        parents.length > 0 && (
-          <button
-            type="button"
-            className="add-row"
-            onClick={() => startAdding({ father: person.father, mother: person.mother })}
-          >
-            <LuPlus />
-            {t("addSibling")}
-          </button>
-        ),
+        <button
+          type="button"
+          className="add-row"
+          onClick={() =>
+            startAdding(
+              { father: father?.id || "", mother: mother?.id || "" },
+              { siblingId: person.id },
+            )
+          }
+        >
+          <LuPlus />
+          {t("addSibling")}
+        </button>,
       )}
       {group(
         "children",
@@ -266,7 +269,7 @@ const Life = ({ person }) => {
       filter === "lifeAll" || (event.kind === "history") === (filter === "lifeHistory"),
   );
   const describe = (event) => {
-    if (event.kind === "history") return event.title;
+    if (event.kind === "history") return <HistoryEvent event={event} />;
     if (event.kind === "born") {
       return person.birth_place ? t("bornIn", { place: person.birth_place }) : t("born");
     }

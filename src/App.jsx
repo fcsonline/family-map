@@ -11,7 +11,7 @@ import { TimeTravel } from "./components/TimeTravel";
 import { TopBar } from "./components/TopBar";
 import { getLife } from "./dates";
 import { LOCALES, REGIONS } from "./events";
-import { buildFamily, searchPeople } from "./family";
+import { buildFamily, freeId, searchPeople } from "./family";
 import { makeTranslate } from "./i18n";
 import { AppContext, readRoute, useMediaQuery, useStoredState, writeRoute } from "./ui";
 import { useFamilyData } from "./useFamilyData";
@@ -263,15 +263,43 @@ const App = () => {
     [addPhoto, notify, t],
   );
 
-  const finishForm = async (saved) => {
-    const link = form?.link;
-    if (link) {
-      const child = family.byId.get(link.childId);
-      if (child) await savePerson({ ...child, [link.role]: saved.id });
-      show(link.childId);
+  // Siblings are people who share a parent, so give both the same ones.
+  const joinSiblings = async (person, sibling) => {
+    const { byId } = family;
+    let { father, mother } = sibling;
+    if (!father && !mother && (byId.has(person.father) || byId.has(person.mother))) {
+      await savePerson({ ...sibling, father: person.father, mother: person.mother });
       return;
     }
-    show(saved.id);
+    if (!father && !mother) {
+      const name = t("unknownParent");
+      const taken = new Map(byId).set(sibling.id, sibling);
+      father = (await savePerson({ id: freeId(taken, name), name })).id;
+      await savePerson({ ...sibling, father });
+    }
+    const next = {
+      ...person,
+      father: byId.has(person.father) ? person.father : father || person.father,
+      mother: byId.has(person.mother) ? person.mother : mother || person.mother,
+    };
+    if (next.father !== person.father || next.mother !== person.mother) await savePerson(next);
+  };
+  const finishForm = async (saved) => {
+    const link = form?.link;
+    const relative = family.byId.get(link?.childId || link?.siblingId);
+    if (!relative) {
+      show(saved.id);
+      return;
+    }
+    // The new person is already stored, so a problem here must not make the
+    // form save them again.
+    try {
+      if (link.childId) await savePerson({ ...relative, [link.role]: saved.id });
+      else await joinSiblings(relative, saved);
+    } catch {
+      notify(t("saveFailed"), "error");
+    }
+    show(relative.id);
   };
   const removePerson = async () => {
     const confirmed = await ask({
@@ -377,7 +405,6 @@ const App = () => {
                 onSelect={selectPerson}
                 matchIds={matchIds}
                 issueIds={issueIds}
-                range={range}
                 year={year}
                 panelWidth={isPanelOpen && isWide ? PANEL_WIDTH : 0}
                 controlsRef={canvasRef}
@@ -451,6 +478,7 @@ const App = () => {
               <PersonForm
                 person={form === "edit" ? person : null}
                 preset={form.preset}
+                sibling={family.byId.get(form.link?.siblingId)}
                 onSaved={finishForm}
                 onCancel={closeForm}
                 onDelete={removePerson}

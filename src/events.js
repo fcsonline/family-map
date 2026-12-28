@@ -1,5 +1,7 @@
 import { getLife, getYearFromDate } from "./dates.js";
+import { wikipediaLink } from "./wikipedia.js";
 
+// Articles for these are in wikipedia.js.
 // [region, start, end (or null), English, Spanish, Catalan, Portuguese]
 const HISTORY = [
   ["world", 1789, null, "French Revolution", "Revolución francesa", "Revolució Francesa", "Revolução Francesa"],
@@ -71,6 +73,7 @@ export const historyBetween = (from, to, regions, locale) => {
     year: start,
     endYear: end,
     title: names[column - 3],
+    article: wikipediaLink(names[0], column - 3),
   }));
 };
 

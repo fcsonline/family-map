@@ -4,10 +4,10 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 
 ## Features
 
-- Family tree with one card per person. The bar on each card shows when they lived, on the same scale for everyone.
+- Family tree with one card per person.
 - Person panel with dates, description, photos, family and a timeline of their life. Every person has their own address (`#/person/<id>`).
 - Photos for each person, with tagged faces. Click a tag to go to that person.
-- Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). To add events, edit `src/events.js`.
+- Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). Each one links to Wikipedia. To add events, edit `src/events.js` and `src/wikipedia.js`.
 - Time travel: move through the years to see who was alive and what happened.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.

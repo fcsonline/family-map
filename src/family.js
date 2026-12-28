@@ -1,3 +1,5 @@
+import { slugifyId } from "../shared/people.js";
+
 // Who is related to whom.
 export const fold = (value) =>
   value
@@ -12,6 +14,14 @@ export const searchPeople = (people, term) => {
     const name = fold(person.name);
     return words.every((word) => name.includes(word));
   });
+};
+
+// An ID made from the name that nobody uses yet.
+export const freeId = (byId, name) => {
+  const base = slugifyId(name) || "person";
+  let id = base;
+  for (let suffix = 2; byId.has(id); suffix += 1) id = `${base}-${suffix}`;
+  return id;
 };
 
 const byBirth = (left, right) =>

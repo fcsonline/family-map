@@ -92,7 +92,10 @@ test("every text and event exists in all languages", () => {
     assert.ok(texts.every(Boolean), key);
   });
   LOCALES.forEach((locale) =>
-    historyBetween(0, 3000, REGIONS, locale).forEach((event) => assert.ok(event.title)),
+    historyBetween(0, 3000, REGIONS, locale).forEach((event) => {
+      assert.ok(event.title);
+      assert.match(event.article?.url || "", /^https:\/\/(en|es|ca|pt)\.wikipedia\.org\/wiki\/.+/, event.title);
+    }),
   );
 });
 

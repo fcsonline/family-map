@@ -87,7 +87,7 @@ export const alignGenerations = (peopleById, groups, baseGenerations) => {
   return new Map(baseGenerations);
 };
 
-export const CARD = { width: 236, height: 92 };
+export const CARD = { width: 236, height: 80 };
 const PARTNER_GAP = 44;
 const UNIT_GAP = 40;
 const ROW_HEIGHT = CARD.height + 112;

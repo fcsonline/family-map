@@ -3,6 +3,7 @@ import { LuPause, LuPlay, LuX } from "react-icons/lu";
 import { getLife, getYearFromDate } from "../dates";
 import { historyBetween } from "../events";
 import { useApp } from "../ui";
+import { HistoryEvent } from "./Common";
 
 const SPEEDS = [1, 2, 4];
 
@@ -33,7 +34,7 @@ export const TimeTravel = ({ range, year, onYear, onClose }) => {
       ...family.people
         .filter((person) => getYearFromDate(person.death_day) === year)
         .map((person) => ({ person, text: t("personDied", { name: person.name }) })),
-      ...historyBetween(year, year, regions, locale).map((event) => ({ text: event.title })),
+      ...historyBetween(year, year, regions, locale).map((event) => ({ text: event.title, event })),
     ],
     [family, year, regions, locale, t],
   );
@@ -79,7 +80,7 @@ export const TimeTravel = ({ range, year, onYear, onClose }) => {
       </div>
       <div className="time-news">
         <strong>{t("livingCount", { count: living })}</strong>
-        {news.map(({ person, text }) =>
+        {news.map(({ person, text, event }) =>
           person ? (
             <button
               key={text}
@@ -90,7 +91,9 @@ export const TimeTravel = ({ range, year, onYear, onClose }) => {
               {text}
             </button>
           ) : (
-            <span key={text}>{text}</span>
+            <span key={text}>
+              <HistoryEvent event={event} />
+            </span>
           ),
         )}
       </div>
