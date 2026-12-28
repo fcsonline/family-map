@@ -1438,6 +1438,47 @@ textarea {
   font-weight: 600;
 }
 
+.about-app {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.about-app img {
+  width: 48px;
+  height: 48px;
+}
+
+.about-app strong {
+  font-size: 18px;
+}
+
+.about-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.about-facts dt {
+  color: var(--muted);
+}
+
+.about-facts dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.about-facts a {
+  color: var(--leaf);
+  font-weight: 600;
+}
+
+.about-facts svg {
+  vertical-align: -2px;
+}
+
 /* Family in numbers */
 
 .totals {

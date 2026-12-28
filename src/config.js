@@ -36,6 +36,7 @@ export const commitSha =
   typeof __APP_COMMIT_SHA__ === "string" && __APP_COMMIT_SHA__ !== "unknown"
     ? __APP_COMMIT_SHA__
     : "";
+export const buildDate = __APP_BUILD_DATE__;
 export const repoUrl = (
   typeof __APP_REPO_URL__ === "string" && __APP_REPO_URL__
     ? __APP_REPO_URL__

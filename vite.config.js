@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => {
     base,
     define: {
       __APP_COMMIT_SHA__: JSON.stringify(commitSha),
+      __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),
       __APP_REPO_URL__: JSON.stringify(repoUrl),
     },
     plugins: [react()],

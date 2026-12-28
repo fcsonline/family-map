@@ -24,6 +24,7 @@ export const messages = {
   print: ["Print tree", "Imprimir árbol", "Imprimeix l'arbre", "Imprimir árvore"],
   settings: ["Settings", "Configuración", "Configuració", "Configurações"],
   storage: ["Where data is stored", "Dónde se guardan los datos", "On es desen les dades", "Onde os dados ficam"],
+  about: ["About", "Acerca de", "Quant a", "Sobre"],
   zoomIn: ["Zoom in", "Acercar", "Apropa", "Aproximar"],
   zoomOut: ["Zoom out", "Alejar", "Allunya", "Afastar"],
   fit: ["Show whole tree", "Ver todo el árbol", "Mostra tot l'arbre", "Ver a árvore inteira"],
@@ -219,7 +220,14 @@ export const messages = {
   storageApi: ["On your own server", "En tu propio servidor", "Al teu propi servidor", "No seu próprio servidor"],
   storageApiBody: ["People are in a SQLite database and photos in the uploads folder of your server. Everyone who can open this address sees the same family. Export data to download a copy of everything.", "Las personas están en una base de datos SQLite y las fotos en la carpeta uploads de tu servidor. Quien pueda abrir esta dirección ve la misma familia. Exporta los datos para descargar una copia de todo.", "Les persones són en una base de dades SQLite i les fotos a la carpeta uploads del teu servidor. Qui pugui obrir aquesta adreça veu la mateixa família. Exporta les dades per descarregar-ne una còpia completa.", "As pessoas ficam em um banco SQLite e as fotos na pasta uploads do seu servidor. Quem puder abrir este endereço vê a mesma família. Exporte os dados para baixar uma cópia de tudo."],
   storageDocs: ["Documentation", "Documentación", "Documentació", "Documentação"],
-  version: ["Version {sha}", "Versión {sha}", "Versió {sha}", "Versão {sha}"],
+
+  aboutBody: ["A family tree with photos, dates and history.", "Un árbol familiar con fotos, fechas e historia.", "Un arbre familiar amb fotos, dates i història.", "Uma árvore genealógica com fotos, datas e história."],
+  aboutSource: ["Source code", "Código fuente", "Codi font", "Código-fonte"],
+  aboutCommit: ["Commit", "Commit", "Commit", "Commit"],
+  aboutUnknown: ["Unknown", "Desconocido", "Desconegut", "Desconhecido"],
+  aboutBuilt: ["Built on", "Compilado el", "Compilat el", "Compilado em"],
+  aboutData: ["Data", "Datos", "Dades", "Dados"],
+  aboutLicense: ["License", "Licencia", "Llicència", "Licença"],
 };
 
 export const makeTranslate = (locale) => {

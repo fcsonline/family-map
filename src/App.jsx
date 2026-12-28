@@ -3,7 +3,13 @@ import { LuPlus, LuTriangleAlert, LuUpload } from "react-icons/lu";
 import { EXPORT_FILENAME } from "../shared/export.js";
 import { joinIds, splitIds } from "../shared/people.js";
 import "./App.css";
-import { ConfirmDialog, ImportDialog, SettingsDialog, StorageDialog } from "./components/Dialogs";
+import {
+  AboutDialog,
+  ConfirmDialog,
+  ImportDialog,
+  SettingsDialog,
+  StorageDialog,
+} from "./components/Dialogs";
 import { FamilyCanvas } from "./components/FamilyCanvas";
 import { PersonForm } from "./components/PersonForm";
 import { PersonPanel } from "./components/PersonPanel";
@@ -490,6 +496,7 @@ const App = () => {
           onPrint={() => canvasRef.current?.print()}
           onSettings={() => setDialog("settings")}
           onStorage={() => setDialog("storage")}
+          onAbout={() => setDialog("about")}
         />
 
         {showIssues && family.issues.length > 0 && !loading && (
@@ -613,6 +620,7 @@ const App = () => {
           />
         )}
         {dialog === "storage" && <StorageDialog onClose={() => setDialog("")} />}
+        {dialog === "about" && <AboutDialog onClose={() => setDialog("")} />}
         {question && (
           <ConfirmDialog
             {...question}
