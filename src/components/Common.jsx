@@ -126,6 +126,15 @@ export const PersonFinder = ({
   const results = (trimmed ? searchPeople(people, trimmed) : suggestions).slice(0, 8);
   const showList = isOpen && (results.length > 0 || trimmed);
 
+  // The list is shorter than its results: keep the active one in sight. Not when the
+  // mouse chose it, or the list would move under the pointer.
+  const activeRef = useRef(null);
+  const isPointing = useRef(false);
+  useEffect(() => {
+    if (!isPointing.current) activeRef.current?.scrollIntoView({ block: "nearest" });
+    isPointing.current = false;
+  }, [active, showList, term]);
+
   const change = (value) => {
     setTerm(value);
     setActive(0);
@@ -196,7 +205,13 @@ export const PersonFinder = ({
               role="option"
               aria-selected={index === active}
               className="finder-option"
-              onMouseMove={() => setActive(index)}
+              ref={index === active ? activeRef : undefined}
+              onMouseMove={(event) => {
+                // Scrolling under a still mouse also fires this event.
+                if (index === active || (!event.movementX && !event.movementY)) return;
+                isPointing.current = true;
+                setActive(index);
+              }}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(person)}
             >
