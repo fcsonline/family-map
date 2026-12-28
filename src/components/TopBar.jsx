@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   LuChartColumn,
+  LuChevronDown,
   LuDatabase,
   LuDownload,
   LuEllipsis,
+  LuEye,
   LuHistory,
   LuImages,
   LuInfo,
@@ -20,13 +22,14 @@ import { withBasePath } from "../config";
 import { useApp } from "../ui";
 import { PersonFinder } from "./Common";
 
-const Menu = ({ items }) => {
+// Opens from an icon, or from a button with text when it has a `label`.
+const Menu = ({ label, icon: TriggerIcon = LuEllipsis, isActive = false, items }) => {
   const { t } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
   useEffect(() => {
     if (!isOpen) return undefined;
-    rootRef.current.querySelector("[role=menuitem]")?.focus();
+    rootRef.current.querySelector("[role^=menuitem]")?.focus();
     const closeOutside = (event) => {
       if (!rootRef.current.contains(event.target)) setIsOpen(false);
     };
@@ -44,7 +47,7 @@ const Menu = ({ items }) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step || !isOpen) return;
     event.preventDefault();
-    const entries = [...rootRef.current.querySelectorAll("[role=menuitem]")];
+    const entries = [...rootRef.current.querySelectorAll("[role^=menuitem]")];
     const index = entries.indexOf(document.activeElement);
     entries[(index + step + entries.length) % entries.length].focus();
   };
@@ -53,22 +56,29 @@ const Menu = ({ items }) => {
     <div className="menu" ref={rootRef} onKeyDown={moveFocus}>
       <button
         type="button"
-        className="icon-button"
+        className={label ? `button is-plain ${isActive ? "is-active" : ""}` : "icon-button"}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={t("more")}
-        title={t("more")}
+        aria-label={label || t("more")}
+        title={label || t("more")}
         onClick={() => setIsOpen(!isOpen)}
       >
-        <LuEllipsis />
+        <TriggerIcon />
+        {label && (
+          <>
+            <span>{label}</span>
+            <LuChevronDown className="menu-arrow" />
+          </>
+        )}
       </button>
       {isOpen && (
         <div className="menu-list" role="menu">
-          {items.map(({ key, icon: Icon, onClick }) => (
+          {items.map(({ key, icon: Icon, isOn, onClick }) => (
             <button
               key={key}
               type="button"
-              role="menuitem"
+              role={isOn === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={isOn}
               onClick={() => {
                 setIsOpen(false);
                 onClick();
@@ -86,6 +96,12 @@ const Menu = ({ items }) => {
 
 export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage, onAbout }) => {
   const { t, family, selectPerson } = useApp();
+  // Ways to look at the family. Small screens have no room for a second menu.
+  const views = [
+    { key: "timeTravel", icon: LuHistory, isOn: isTimeOpen, onClick: onTime },
+    { key: "slideshow", icon: LuImages, onClick: onSlideshow },
+    { key: "print", icon: LuPrinter, onClick: onPrint },
+  ];
   return (
     <header className="top-bar">
       <div className="brand">
@@ -107,16 +123,7 @@ export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdi
       />
       <div className="top-actions">
         {isWide && (
-          <button
-            type="button"
-            className="button is-plain"
-            aria-pressed={isTimeOpen}
-            onClick={onTime}
-            title={t("timeTravel")}
-          >
-            <LuHistory />
-            <span>{t("timeTravel")}</span>
-          </button>
+          <Menu label={t("view")} icon={LuEye} isActive={isTimeOpen} items={views} />
         )}
         <button
           type="button"
@@ -141,15 +148,13 @@ export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdi
         )}
         <Menu
           items={[
-            { key: "slideshow", icon: LuImages, onClick: onSlideshow },
+            ...(isWide ? [] : views),
             { key: "stats", icon: LuChartColumn, onClick: onStats },
-            ...(isWide ? [] : [{ key: "timeTravel", icon: LuHistory, onClick: onTime }]),
             ...(canEdit && family.people.length
               ? [{ key: "quickEdit", icon: LuListChecks, onClick: onQuickEdit }]
               : []),
             ...(canEdit ? [{ key: "importCsv", icon: LuUpload, onClick: onImport }] : []),
             { key: "exportData", icon: LuDownload, onClick: onExport },
-            { key: "print", icon: LuPrinter, onClick: onPrint },
             { key: "settings", icon: LuSettings, onClick: onSettings },
             { key: "storage", icon: LuDatabase, onClick: onStorage },
             { key: "about", icon: LuInfo, onClick: onAbout },
