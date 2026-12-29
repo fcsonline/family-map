@@ -9,6 +9,17 @@ import { pipeline } from "stream/promises";
 import { fileURLToPath } from "url";
 import fs from "fs/promises";
 import Database from "better-sqlite3";
+import {
+  KEPT_CHANGES,
+  mergeChanges,
+  peopleImported,
+  personDeleted,
+  personSaved,
+  photoAdded,
+  photoDeleted,
+  photoPersonId,
+  photoSaved,
+} from "../shared/changes.js";
 import { EXPORT_FILENAME, makeExportZip } from "../shared/export.js";
 import {
   CsvImportError,
@@ -92,16 +103,48 @@ const initDb = async () => {
       PRIMARY KEY (photo_id, person_id)
     )`,
   );
+  await run(
+    `CREATE TABLE IF NOT EXISTS changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      change TEXT NOT NULL
+    )`,
+  );
 };
 
 const insertSql = `INSERT OR REPLACE INTO people (${personFields.join(
   ", ",
 )}) VALUES (${personFields.map(() => "?").join(", ")})`;
 
-const insertPerson = async (person) => {
-  const values = personFields.map((field) => person[field] ?? "");
-  await run(insertSql, values);
+const readChanges = (limit) =>
+  db
+    .prepare("SELECT * FROM changes ORDER BY id DESC LIMIT ?")
+    .all(limit)
+    .map(({ id, change }) => ({ ...JSON.parse(change), id }));
+
+// Call it in the same transaction as the change itself.
+const logChange = (change) => {
+  if (!change) return;
+  const next = { ...change, at: new Date().toISOString() };
+  const [last] = readChanges(1);
+  const merged = mergeChanges(last, next);
+  if (merged) {
+    db.prepare("UPDATE changes SET change = ? WHERE id = ?").run(JSON.stringify(merged), last.id);
+    return;
+  }
+  const { lastInsertRowid } = db
+    .prepare("INSERT INTO changes (change) VALUES (?)")
+    .run(JSON.stringify(next));
+  db.prepare("DELETE FROM changes WHERE id <= ?").run(Number(lastInsertRowid) - KEPT_CHANGES);
 };
+
+const findPerson = (id) => db.prepare("SELECT * FROM people WHERE id = ?").get(id);
+
+const insertPerson = (person) =>
+  db.transaction(() => {
+    const stored = findPerson(person.id);
+    db.prepare(insertSql).run(...personFields.map((field) => person[field] ?? ""));
+    logChange(personSaved(stored, person));
+  })();
 
 const importPeople = (people, mode) =>
   db.transaction(() => {
@@ -112,6 +155,7 @@ const importPeople = (people, mode) =>
     people.forEach((person) => {
       insert.run(...personFields.map((field) => person[field]));
     });
+    logChange(peopleImported(people.length));
   })();
 
 const readPhotos = (where = "", params = []) => {
@@ -252,6 +296,7 @@ app.delete("/api/people/:id", async (req, res) => {
   try {
     // Photos that only showed this person go with them; shared ones stay.
     const orphans = db.transaction(() => {
+      logChange(personDeleted(findPerson(req.params.id)));
       db.prepare("DELETE FROM people WHERE id = ?").run(req.params.id);
       const rows = db
         .prepare(
@@ -364,7 +409,9 @@ app.post("/api/photos", imageUpload.single("file"), async (req, res) => {
     db.prepare(
       "INSERT INTO photos (id, file, thumb, width, height, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ).run(id, photo.file, photo.thumb, info.width, info.height, new Date().toISOString());
-    replaceTags(id, [{ person_id: personId, box: null }]);
+    const tags = [{ person_id: personId, box: null }];
+    replaceTags(id, tags);
+    logChange(photoAdded({ id, tags }, findPerson(personId)?.name));
   })();
   res.json(readPhotos("WHERE id = ?", [id])[0]);
 });
@@ -372,10 +419,15 @@ app.post("/api/photos", imageUpload.single("file"), async (req, res) => {
 app.put("/api/photos/:id", (req, res) => {
   const { caption, taken_on: takenOn, place, tags } = normalizePhotoDetails(req.body);
   const updated = db.transaction(() => {
+    const [stored] = readPhotos("WHERE id = ?", [req.params.id]);
     const result = db
       .prepare("UPDATE photos SET caption = ?, taken_on = ?, place = ? WHERE id = ?")
       .run(caption, takenOn, place, req.params.id);
-    if (result.changes) replaceTags(req.params.id, tags);
+    if (result.changes) {
+      replaceTags(req.params.id, tags);
+      const saved = { id: req.params.id, caption, taken_on: takenOn, place, tags };
+      logChange(photoSaved(stored, saved, findPerson(photoPersonId(saved, stored))?.name));
+    }
     return result.changes;
   })();
   if (!updated) {
@@ -387,9 +439,17 @@ app.put("/api/photos/:id", (req, res) => {
 
 app.delete("/api/photos/:id", async (req, res) => {
   const rows = db.prepare("SELECT * FROM photos WHERE id = ?").all(req.params.id);
-  db.transaction(() => removePhotoRows(rows))();
+  db.transaction(() => {
+    const [stored] = readPhotos("WHERE id = ?", [req.params.id]);
+    logChange(photoDeleted(stored, findPerson(photoPersonId(stored))?.name));
+    removePhotoRows(rows);
+  })();
   await removePhotoFiles(rows);
   res.json({ ok: true });
+});
+
+app.get("/api/changes", (_req, res) => {
+  res.json(readChanges(KEPT_CHANGES));
 });
 
 app.get("/{*splat}", (req, res, next) => {

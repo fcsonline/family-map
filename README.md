@@ -12,6 +12,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Time travel: move through the years to see who was alive and what happened. Follow one person to go from their birth to their death (or today), with their age and what happened in their family.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
+- Recent changes: the last 50 things added, edited or deleted, with their date and what was edited. Steps of the same task, such as tagging several faces, count as one. It is in the "More" menu.
 - Quick ways to add a father, mother, partner, sibling or child from someone's panel.
 - Couples with or without children. Link two people who are already in the tree from either one's panel.
 - Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF, and in the tree when pointing at the circle that joins the two.

@@ -1,4 +1,15 @@
 // The two places data can live. Both stores offer the same functions.
+import {
+  KEPT_CHANGES,
+  mergeChanges,
+  peopleImported,
+  personDeleted,
+  personSaved,
+  photoAdded,
+  photoDeleted,
+  photoPersonId,
+  photoSaved,
+} from "../shared/changes.js";
 import { makeExportZip } from "../shared/export.js";
 import {
   CsvImportError,
@@ -61,17 +72,21 @@ export const apiStore = {
     requestJson("/api/photos", formBody({ person_id: personId, file })),
   updatePhoto: (photo) => requestJson(`/api/photos/${photo.id}`, jsonBody("PUT", photo)),
   deletePhoto: (id) => request(`/api/photos/${id}`, { method: "DELETE" }),
+  loadChanges: () => requestJson("/api/changes"),
 };
 
 let connection = null;
 const openDb = () => {
   connection ||= new Promise((resolve, reject) => {
-    const opening = indexedDB.open("family-map", 2);
+    const opening = indexedDB.open("family-map", 3);
     opening.onupgradeneeded = () => {
       const db = opening.result;
       ["people", "photos"].forEach((name) => {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: "id" });
       });
+      if (!db.objectStoreNames.contains("changes")) {
+        db.createObjectStore("changes", { keyPath: "id", autoIncrement: true });
+      }
     };
     opening.onblocked = () => {
       const error = new Error("Another tab is using an older version");
@@ -111,19 +126,44 @@ const readAll = async (name) => {
 const write = async (work) => {
   const db = await openDb();
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(["people", "photos"], "readwrite");
+    const transaction = db.transaction(["people", "photos", "changes"], "readwrite");
     let result;
     transaction.oncomplete = () => resolve(result);
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
-    result = work(transaction.objectStore("people"), transaction.objectStore("photos"));
+    result = work(
+      transaction.objectStore("people"),
+      transaction.objectStore("photos"),
+      transaction.objectStore("changes"),
+    );
   });
 };
 
-const replacePeople = (list) =>
-  write((people) => {
+// Reads one record inside a `write`; `use` gets undefined when there is none.
+const find = (records, id, use) => {
+  records.get(id).onsuccess = (event) => use(event.target.result);
+};
+
+const logChange = (changes, change) => {
+  if (!change) return;
+  const next = { ...change, at: new Date().toISOString() };
+  changes.openCursor(null, "prev").onsuccess = (event) => {
+    const last = event.target.result?.value;
+    const merged = mergeChanges(last, next);
+    if (merged) {
+      changes.put({ ...merged, id: last.id });
+      return;
+    }
+    changes.add(next).onsuccess = ({ target }) =>
+      changes.delete(IDBKeyRange.upperBound(target.result - KEPT_CHANGES));
+  };
+};
+
+const replacePeople = (list, change = null) =>
+  write((people, _photos, changes) => {
     people.clear();
     list.forEach((person) => people.put(person));
+    logChange(changes, change);
   });
 
 const readPhotos = async () =>
@@ -155,14 +195,20 @@ export const localStore = {
   loadPhotos: async () => (await readPhotos()).map(toPhoto),
   savePerson: async (person) => {
     const saved = normalizePerson(person);
-    await write((people) => people.put(saved));
+    await write((people, _photos, changes) =>
+      find(people, saved.id, (stored) => {
+        people.put(saved);
+        logChange(changes, personSaved(stored, saved));
+      }),
+    );
     return saved;
   },
   deletePerson: async (id) => {
     const tagged = (await readAll("photos")).filter((photo) =>
       photo.tags.some((tag) => tag.person_id === id),
     );
-    await write((people, photos) => {
+    await write((people, photos, changes) => {
+      find(people, id, (stored) => logChange(changes, personDeleted(stored)));
       people.delete(id);
       tagged.forEach((photo) => {
         const tags = photo.tags.filter((tag) => tag.person_id !== id);
@@ -171,7 +217,10 @@ export const localStore = {
       });
     });
   },
-  importPeople: async (file) => replacePeople(parsePeopleCsv(await file.text())),
+  importPeople: async (file) => {
+    const list = parsePeopleCsv(await file.text());
+    await replacePeople(list, peopleImported(list.length));
+  },
   exportData: async (people) => {
     const photos = (await readPhotos()).map(({ blob, ...photo }) => ({ place: "", ...photo, url: blob }));
     // Portraits that are links to other websites are not stored here.
@@ -194,18 +243,34 @@ export const localStore = {
       created_at: new Date().toISOString(),
       tags: [{ person_id: personId, box: null }],
     };
-    await write((_people, photos) => photos.put(photo));
+    await write((people, photos, changes) => {
+      photos.put(photo);
+      find(people, personId, (person) => logChange(changes, photoAdded(photo, person?.name)));
+    });
     return toPhoto(photo);
   },
   updatePhoto: async (photo) => {
     const stored = (await readAll("photos")).find((entry) => entry.id === photo.id);
     if (!stored) throw new Error("Photo not found");
     const saved = { ...stored, ...normalizePhotoDetails(photo) };
-    await write((_people, photos) => photos.put(saved));
+    await write((people, photos, changes) => {
+      photos.put(saved);
+      find(people, photoPersonId(saved, stored), (person) =>
+        logChange(changes, photoSaved(stored, saved, person?.name)),
+      );
+    });
     return toPhoto(saved);
   },
   deletePhoto: async (id) => {
-    await write((_people, photos) => photos.delete(id));
+    await write((people, photos, changes) =>
+      find(photos, id, (stored) => {
+        photos.delete(id);
+        find(people, photoPersonId(stored), (person) =>
+          logChange(changes, photoDeleted(stored, person?.name)),
+        );
+      }),
+    );
     forgetPhoto(id);
   },
+  loadChanges: async () => (await readAll("changes")).reverse(),
 };
