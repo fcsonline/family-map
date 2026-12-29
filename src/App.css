@@ -586,6 +586,33 @@ textarea {
   background: var(--sprout);
 }
 
+/* The point is small: react a bit before the pointer is right on it. */
+.meeting.has-union::before {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  content: "";
+}
+
+.meeting.has-union:hover {
+  border-color: var(--leaf);
+}
+
+.union-tip {
+  max-width: 280px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
 .zoom-controls {
   position: absolute;
   z-index: 5;

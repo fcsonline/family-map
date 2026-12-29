@@ -14,7 +14,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
 - Quick ways to add a father, mother, partner, sibling or child from someone's panel.
 - Couples with or without children. Link two people who are already in the tree from either one's panel.
-- Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF.
+- Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF, and in the tree when pointing at the circle that joins the two.
 - Birth and union places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
