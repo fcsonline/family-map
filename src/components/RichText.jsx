@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { LuBold, LuItalic, LuLink } from "react-icons/lu";
+import { flushSync } from "react-dom";
+import { LuBold, LuItalic, LuLink, LuSparkles } from "react-icons/lu";
 import { cleanUrl, parseRichText, writeRichText } from "../richText";
 import { useApp } from "../ui";
 
@@ -92,17 +93,19 @@ const isApple = /Mac|iP(hone|ad)/.test(navigator.platform);
 const shortcut = (key) => (isApple ? `⌘${key}` : `Ctrl+${key}`);
 
 // `value` is only read when the editor opens; after that it reports changes.
+// `person` is who the text is about.
 export const RichTextEditor = ({
   value,
+  person,
   onChange,
   onKeyDown,
   labelledBy,
   label,
   placeholder,
   autoFocus = false,
-  disabled = false,
+  disabled: isDisabled = false,
 }) => {
-  const { t } = useApp();
+  const { t, features, enhanceText, notify } = useApp();
   const rootRef = useRef(null);
   const rangeRef = useRef(null);
   const urlId = useId();
@@ -111,6 +114,12 @@ export const RichTextEditor = ({
   // The address being typed, or null while the link row is closed.
   const [url, setUrl] = useState(null);
   const [isBadUrl, setIsBadUrl] = useState(false);
+  // The request to enhance the text while it is running.
+  const enhancingRef = useRef(null);
+  const [isEnhancing, setIsEnhancing] = useState(false);
+  // The text before it was enhanced, or null once it is edited again.
+  const [original, setOriginal] = useState(null);
+  const disabled = isDisabled || isEnhancing;
 
   const linkAtCursor = () => {
     const node = window.getSelection().anchorNode;
@@ -136,7 +145,10 @@ export const RichTextEditor = ({
       });
     };
     document.addEventListener("selectionchange", follow);
-    return () => document.removeEventListener("selectionchange", follow);
+    return () => {
+      document.removeEventListener("selectionchange", follow);
+      enhancingRef.current?.abort();
+    };
     // The browser owns the text while it is being edited.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -158,6 +170,42 @@ export const RichTextEditor = ({
       link: Boolean(linkAtCursor()),
     });
     report();
+  };
+
+  // Replaces everything as one edit, so Ctrl+Z also brings the old text back.
+  const replaceText = (text) => {
+    const content = document.createElement("div");
+    fill(content, text);
+    rootRef.current.focus();
+    window.getSelection().selectAllChildren(rootRef.current);
+    document.execCommand("insertHTML", false, content.innerHTML);
+    report();
+  };
+  const enhance = async () => {
+    const before = read(rootRef.current);
+    const request = new AbortController();
+    enhancingRef.current = request;
+    setUrl(null);
+    setOriginal(null);
+    setIsEnhancing(true);
+    let text = "";
+    let failure = null;
+    try {
+      const { id, name } = person;
+      text = await enhanceText({ text: before, id, name }, request.signal);
+    } catch (error) {
+      failure = error;
+    }
+    if (request.signal.aborted) return;
+    // The text can only be replaced once it is editable again.
+    flushSync(() => setIsEnhancing(false));
+    if (failure) {
+      const key = { "enhance-key": "enhanceKey", "enhance-long": "enhanceLong" }[failure.code];
+      notify(t(key || "enhanceFailed"), "error");
+      return;
+    }
+    replaceText(text);
+    setOriginal(before);
   };
 
   const openLink = () => {
@@ -222,6 +270,17 @@ export const RichTextEditor = ({
         {tool("bold", LuBold, active.bold, () => run("bold"), "B")}
         {tool("italic", LuItalic, active.italic, () => run("italic"), "I")}
         {tool("link", LuLink, active.link, openLink, "K")}
+        {features.enhance && (
+          <button
+            type="button"
+            className="text-button rich-enhance"
+            disabled={disabled || isEmpty}
+            onClick={enhance}
+          >
+            <LuSparkles />
+            {t("enhance")}
+          </button>
+        )}
       </div>
       {url !== null && (
         <div className="rich-link">
@@ -285,7 +344,11 @@ export const RichTextEditor = ({
         aria-label={label}
         aria-labelledby={labelledBy}
         data-placeholder={placeholder}
-        onInput={report}
+        aria-busy={isEnhancing}
+        onInput={() => {
+          setOriginal(null);
+          report();
+        }}
         onPaste={(event) => {
           event.preventDefault();
           const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
@@ -314,6 +377,27 @@ export const RichTextEditor = ({
           }
         }}
       />
+      {features.enhance && (
+        <div className="rich-status" role="status">
+          {isEnhancing && t("enhancing")}
+          {original !== null && (
+            <>
+              {t("enhanced")}
+              <button
+                type="button"
+                className="text-button"
+                disabled={disabled}
+                onClick={() => {
+                  replaceText(original);
+                  setOriginal(null);
+                }}
+              >
+                {t("enhanceUndo")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 };

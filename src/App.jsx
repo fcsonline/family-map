@@ -445,6 +445,8 @@ const App = () => {
     uploadPortrait: data.uploadPortrait,
     updatePhoto: data.updatePhoto,
     deletePhoto: data.deletePhoto,
+    features: data.features,
+    enhanceText: data.enhanceText,
   };
   const quick = form?.quick;
   const isEditing = form === "edit" || Boolean(quick);

@@ -397,6 +397,7 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
             labelledBy={`${id}-label`}
             placeholder={t("descriptionPlaceholder")}
             value={draft.info}
+            person={draft}
             autoFocus={focused === "info"}
             onChange={set("info")}
             onKeyDown={(event) => {
