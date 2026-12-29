@@ -55,6 +55,12 @@ export const TimeTravel = ({ range, traveler, onTraveler, year, onYear, onClose 
       ...family.people
         .filter((person) => getYearFromDate(person.death_day) === year)
         .map((person) => ({ person, text: t("personDied", { name: person.name }) })),
+      ...family.unions
+        .filter((union) => getYearFromDate(union.date) === year)
+        .map(({ partners }) => {
+          const [left, right] = partners.map((id) => family.byId.get(id));
+          return { person: left, text: t("coupleUnion", { left: left.name, right: right.name }) };
+        }),
       ...historyBetween(year, year, regions, locale).map((event) => ({ text: event.title, event })),
     ];
   }, [traveler, family, year, regions, locale, t]);

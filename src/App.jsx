@@ -1,7 +1,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LuPlus, LuTriangleAlert, LuUpload } from "react-icons/lu";
 import { EXPORT_FILENAME } from "../shared/export.js";
-import { joinIds, splitIds } from "../shared/people.js";
+import { joinIds, readUnions, splitIds, withUnion } from "../shared/people.js";
 import "./App.css";
 import {
   AboutDialog,
@@ -102,7 +102,8 @@ const App = () => {
   // Whose life the time travel follows; "" for everyone.
   const [travelerId, setTravelerId] = useState("");
   const [isIssueListOpen, setIsIssueListOpen] = useState(false);
-  const dirtyRef = useRef(false);
+  // The open editors with unsaved changes; a panel can have several.
+  const dirtyRef = useRef(new Set());
   const isExportingRef = useRef(false);
   const searchRef = useRef(null);
   const canvasRef = useRef(null);
@@ -129,8 +130,9 @@ const App = () => {
     [family, showIssues],
   );
 
-  const setDirty = useCallback((value) => {
-    dirtyRef.current = value;
+  const setDirty = useCallback((value, editor = "form") => {
+    if (value) dirtyRef.current.add(editor);
+    else dirtyRef.current.delete(editor);
   }, []);
   const notify = useCallback((text, kind = "info") => {
     const id = Math.random();
@@ -146,7 +148,7 @@ const App = () => {
   );
   // Every way out of a half-written form goes through here.
   const canLeave = useCallback(async () => {
-    if (!dirtyRef.current) return true;
+    if (!dirtyRef.current.size) return true;
     const leave = await ask({
       title: t("discardTitle"),
       body: t("discardBody"),
@@ -154,7 +156,7 @@ const App = () => {
       cancel: t("keepEditing"),
       isDanger: true,
     });
-    if (leave) dirtyRef.current = false;
+    if (leave) dirtyRef.current.clear();
     return leave;
   }, [ask, t]);
 
@@ -237,7 +239,7 @@ const App = () => {
 
   useEffect(() => {
     const warn = (event) => {
-      if (dirtyRef.current) event.preventDefault();
+      if (dirtyRef.current.size) event.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
@@ -306,7 +308,7 @@ const App = () => {
       }
       setUploads(({ [personId]: _done, ...rest }) => rest);
       // One new photo: go straight to marking who is in it.
-      if (added.length === 1 && readRoute() === personId && !dirtyRef.current) {
+      if (added.length === 1 && readRoute() === personId && !dirtyRef.current.size) {
         setViewer({ photoId: added[0].id, startTagging: true });
       }
     },
@@ -351,14 +353,30 @@ const App = () => {
     }
     show(relative.id);
   };
-  // Takes `id` off the records of these partners.
-  const unlinkPartners = async (id, partnerIds) => {
+  // Takes `id` off the records of these partners. Parents of the same child are
+  // still a couple, so what is known about their union stays.
+  const unlinkPartners = async (id, partnerIds, { keepParents = true } = {}) => {
     for (const partnerId of partnerIds) {
       const partner = family.byId.get(partnerId);
       const ids = splitIds(partner?.partners);
-      if (ids.includes(id)) {
-        await savePerson({ ...partner, partners: joinIds(ids.filter((other) => other !== id)) });
+      const dropsUnion =
+        !(keepParents && family.haveChildren(id, partnerId)) &&
+        readUnions(partner?.unions).some((union) => union.partner === id);
+      if (ids.includes(id) || dropsUnion) {
+        const next = { ...partner, partners: joinIds(ids.filter((other) => other !== id)) };
+        await savePerson(dropsUnion ? withUnion(next, id, null) : next);
       }
+    }
+  };
+  // Changes the record that already has the details, so they are never on two
+  // records that disagree.
+  const saveUnion = async (person, partner, details) => {
+    const holders = [person, partner].filter((entry, index, pair) =>
+      readUnions(entry.unions).some((union) => union.partner === pair[1 - index].id),
+    );
+    for (const holder of holders.length ? holders : [person]) {
+      const other = holder === person ? partner : person;
+      await savePerson(withUnion(holder, other.id, details));
     }
   };
   const removePerson = async () => {
@@ -371,9 +389,13 @@ const App = () => {
     if (!confirmed) return;
     try {
       // Otherwise someone new who gets the same ID would inherit the partners.
-      await unlinkPartners(person.id, family.declaredPartnersOf(person.id));
+      await unlinkPartners(
+        person.id,
+        people.map((entry) => entry.id).filter((id) => id !== person.id),
+        { keepParents: false },
+      );
       await data.deletePerson(person.id);
-      dirtyRef.current = false;
+      dirtyRef.current.clear();
       show("");
     } catch {
       notify(t("deleteFailed"), "error");
@@ -418,6 +440,7 @@ const App = () => {
     addPhotos,
     savePerson,
     unlinkPartners,
+    saveUnion,
     uploadPortrait: data.uploadPortrait,
     updatePhoto: data.updatePhoto,
     deletePhoto: data.deletePhoto,

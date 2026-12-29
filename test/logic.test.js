@@ -17,6 +17,7 @@ test("CSV import accepts the sample file and rejects files it cannot trust", () 
   rejects("id,name\na,Ana\n,Bob", "missing-id");
   rejects("id,name\na,Ana\na,Bob", "duplicate-id");
   rejects('id,name\na,"Ana\nb,Bob', "malformed");
+  rejects("id,name,unions\na,Ana,1965 in Roses", "unions");
 });
 
 test("generated IDs keep accented letters", () => {

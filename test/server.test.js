@@ -58,16 +58,18 @@ const send = (method, headers) =>
       .end();
   });
 
-test("a database from an earlier version keeps its people and gains partners", async () => {
+test("a database from an earlier version keeps its people and gains partners and unions", async () => {
   const [old] = await (await fetch(`${base}/api/people`)).json();
-  assert.deepEqual([old.id, old.info, old.partners], ["old", "kept", ""]);
+  assert.deepEqual([old.id, old.info, old.partners, old.unions], ["old", "kept", "", ""]);
+  const unions = '[{"partner":"x","date":"1965","place":"Roses"}]';
   const response = await fetch(`${base}/api/people/old`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...old, partners: "x;y" }),
+    body: JSON.stringify({ ...old, partners: "x;y", unions }),
   });
   assert.equal((await response.json()).partners, "x;y");
-  assert.equal((await (await fetch(`${base}/api/people`)).json())[0].partners, "x;y");
+  const [stored] = await (await fetch(`${base}/api/people`)).json();
+  assert.deepEqual([stored.partners, stored.unions], ["x;y", unions]);
 });
 
 test("photos from an earlier version are kept and can get a place", async () => {

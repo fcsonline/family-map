@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   LuCalendarHeart,
+  LuHeart,
   LuImagePlus,
   LuMapPin,
   LuPencil,
@@ -10,8 +11,9 @@ import {
 } from "react-icons/lu";
 import { joinIds, splitIds } from "../../shared/people.js";
 import { mediaUrl } from "../config";
-import { formatDate, getAgeYears, getLife } from "../dates";
+import { formatDate, getAgeYears, getLife, isIsoDate } from "../dates";
 import { lifeEvents } from "../events";
+import { knownPlaces } from "../family";
 import { mapUrl, useApp } from "../ui";
 import { Avatar, HistoryEvent, PersonChip, PersonFinder } from "./Common";
 import { RichText, RichTextEditor } from "./RichText";
@@ -22,8 +24,8 @@ const Description = ({ person }) => {
   const [isSaving, setIsSaving] = useState(false);
   const isDirty = draft !== null && draft.trim() !== person.info;
   useEffect(() => {
-    setDirty(isDirty);
-    return () => setDirty(false);
+    setDirty(isDirty, "description");
+    return () => setDirty(false, "description");
   }, [isDirty, setDirty]);
 
   const save = async () => {
@@ -107,6 +109,166 @@ const Description = ({ person }) => {
   );
 };
 
+// When and where two partners joined, below the partner's name.
+const Union = ({ person, partner }) => {
+  const { t, canEdit, family, locale, saveUnion, setDirty } = useApp();
+  const union = family.unionOf(person.id, partner.id);
+  const stored = { date: union?.date || "", place: union?.place || "" };
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const id = useId();
+  const isDirty =
+    draft !== null &&
+    (draft.date.trim() !== stored.date || draft.place.trim() !== stored.place);
+  useEffect(() => {
+    setDirty(isDirty, id);
+    return () => setDirty(false, id);
+  }, [isDirty, setDirty, id]);
+  const close = () => {
+    setDraft(null);
+    setError("");
+  };
+  useEffect(() => {
+    if (!canEdit) close();
+  }, [canEdit]);
+
+  const save = async (event) => {
+    event.preventDefault();
+    if (isSaving) return;
+    if (!isDirty) {
+      close();
+      return;
+    }
+    const date = draft.date.trim();
+    if (date && date !== stored.date && !isIsoDate(date)) {
+      setError(t("dateInvalid"));
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveUnion(person, partner, { date, place: draft.place.trim() });
+      close();
+    } catch {
+      setError(t("saveFailed"));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (draft === null) {
+    if (!union) {
+      if (!canEdit) return null;
+      return (
+        <div className="union">
+          <button
+            type="button"
+            className="text-button"
+            aria-label={`${t("unionAdd")}: ${partner.name}`}
+            onClick={() => setDraft(stored)}
+          >
+            <LuHeart />
+            {t("unionAdd")}
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="union">
+        <LuHeart aria-hidden="true" />
+        <span className="union-text">
+          <span className="visually-hidden">{t("union", { name: partner.name })}: </span>
+          {formatDate(union.date, locale)}
+          {union.date && union.place && " · "}
+          {union.place && (
+            <a
+              className="article"
+              href={mapUrl(union.place)}
+              target="_blank"
+              rel="noreferrer"
+              title={t("openMap")}
+            >
+              {union.place}
+            </a>
+          )}
+        </span>
+        {canEdit && (
+          <button
+            type="button"
+            className="text-button"
+            aria-label={t("unionEdit", { name: partner.name })}
+            onClick={() => setDraft(stored)}
+          >
+            {t("edit")}
+          </button>
+        )}
+      </div>
+    );
+  }
+  const onInput = (field) => (event) => {
+    const { value } = event.target;
+    setError("");
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  };
+  return (
+    <form
+      className="union-editor"
+      aria-label={t("unionEdit", { name: partner.name })}
+      noValidate
+      onSubmit={save}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !isDirty) {
+          event.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <div className="field-pair">
+        <div className="field">
+          <label htmlFor={`${id}-date`}>{t("unionDate")}</label>
+          <input
+            id={`${id}-date`}
+            type="text"
+            autoFocus
+            autoComplete="off"
+            placeholder={t("unionDateHint")}
+            value={draft.date}
+            onChange={onInput("date")}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-place`}>{t("unionPlace")}</label>
+          <input
+            id={`${id}-place`}
+            type="text"
+            list={`${id}-places`}
+            value={draft.place}
+            onChange={onInput("place")}
+          />
+          <datalist id={`${id}-places`}>
+            {knownPlaces(family).map((place) => (
+              <option key={place} value={place} />
+            ))}
+          </datalist>
+        </div>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="button-row">
+        <button type="button" className="button" onClick={close}>
+          {t("cancel")}
+        </button>
+        <button type="submit" className="button is-primary" disabled={isSaving}>
+          {isSaving ? t("saving") : t("save")}
+        </button>
+      </div>
+    </form>
+  );
+};
+
 const Relatives = ({ person }) => {
   const { t, canEdit, family, savePerson, notify, selectPerson, startAdding } = useApp();
   const [isPicking, setIsPicking] = useState(false);
@@ -143,7 +305,7 @@ const Relatives = ({ person }) => {
       notify(t("saveFailed"), "error");
     }
   };
-  const group = (key, list, addButtons) => {
+  const group = (key, list, addButtons, details) => {
     const extra = canEdit && addButtons;
     if (!list.length && !extra) return null;
     return (
@@ -151,11 +313,10 @@ const Relatives = ({ person }) => {
         <h4>{t(key)}</h4>
         <div className="relatives-list">
           {list.map((relative) => (
-            <PersonChip
-              key={relative.id}
-              person={relative}
-              onClick={() => selectPerson(relative.id)}
-            />
+            <Fragment key={relative.id}>
+              <PersonChip person={relative} onClick={() => selectPerson(relative.id)} />
+              {details?.(relative)}
+            </Fragment>
           ))}
           {extra}
         </div>
@@ -214,6 +375,7 @@ const Relatives = ({ person }) => {
             )}
           </div>
         ),
+        (partner) => <Union person={person} partner={partner} />,
       )}
       {group(
         "siblings",
@@ -323,9 +485,12 @@ const Life = ({ person }) => {
     }
     if (event.kind === "died") return t("died");
     return (
-      <button type="button" className="link-button" onClick={() => selectPerson(event.person.id)}>
-        {t(event.kind, { name: event.person.name })}
-      </button>
+      <>
+        <button type="button" className="link-button" onClick={() => selectPerson(event.person.id)}>
+          {t(event.kind, { name: event.person.name })}
+        </button>
+        {event.place && ` · ${event.place}`}
+      </>
     );
   };
   const ageOf = (event) => {

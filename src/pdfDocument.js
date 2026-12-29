@@ -151,6 +151,12 @@ export const pdfDocument = ({
     const life = formatLifespan(person);
     return { text: [nameLink(person.id), life && ` (${life})`].filter(Boolean) };
   };
+  const withUnion = (person, partner) => {
+    const union = family.unionOf(person.id, partner.id);
+    if (!union) return withLife(partner);
+    const details = [date(union.date), union.place].filter(Boolean).join(" · ");
+    return { text: [withLife(partner), ` (${t("pdfUnion", { details })})`] };
+  };
   const chapter = (key, options = {}) => ({
     text: t(key),
     id: `chapter-${key}`,
@@ -246,11 +252,12 @@ export const pdfDocument = ({
       return person.birth_place ? t("bornIn", { place: person.birth_place }) : t("born");
     }
     if (event.kind === "died") return t("died");
-    return {
+    const what = {
       text: t(event.kind, { name: event.person.name }),
       linkToDestination: personRef.get(event.person.id),
       color: LEAF,
     };
+    return event.place ? { text: [what, ` · ${event.place}`] } : what;
   };
   const personRecord = (person, index) => {
     const life = getLife(person, now.getFullYear());
@@ -280,7 +287,7 @@ export const pdfDocument = ({
         ["pdfAge", typeof age === "number" && t("years", { count: age })],
         ["father", parent("father")],
         ["mother", parent("mother")],
-        ["partners", joined(partners.map(withLife))],
+        ["partners", joined(partners.map((partner) => withUnion(person, partner)))],
         ["siblings", joined(siblings.map(withLife))],
         ["children", joined(children.map(withLife))],
         ["personId", person.id],
@@ -368,6 +375,20 @@ export const pdfDocument = ({
         },
       })),
     ),
+    ...family.unions.map(({ partners: [left, right], date: day, place }) => ({
+      year: getYearFromDate(day),
+      day,
+      what: {
+        text: [
+          {
+            text: t("coupleUnion", { left: names.get(left), right: names.get(right) }),
+            linkToDestination: personRef.get(left),
+            color: LEAF,
+          },
+          place && ` · ${place}`,
+        ].filter(Boolean),
+      },
+    })),
     ...album.map((photo, index) => ({
       year: getYearFromDate(sortKey(photo)),
       day: sortKey(photo),

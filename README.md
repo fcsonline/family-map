@@ -14,7 +14,8 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.
 - Quick ways to add a father, mother, partner, sibling or child from someone's panel.
 - Couples with or without children. Link two people who are already in the tree from either one's panel.
-- Birth places open in Google Maps.
+- Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF.
+- Birth and union places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - About: project name, source code, commit and build date of the running version, in the "More" menu.
@@ -96,7 +97,8 @@ Its font covers the Latin, Greek and Cyrillic alphabets. Other characters, such 
 
 - To bring people back, unzip an export and import its `people.csv`. Photos are not imported.
 - `partners` holds the IDs of someone's partners, separated by semicolons. Writing it on one of the two is enough, and parents of the same child are partners without it. Files without this column still work.
-- Files with missing `id`/`name` columns, missing or repeated IDs, or unbalanced quotes are rejected and your current data is kept.
+- `unions` holds when and where someone joined their partners, as JSON: `[{"partner":"ann","date":"1965-06-12","place":"Roses"}]`. Writing it on one of the two is enough. Files without this column still work.
+- Files with missing `id`/`name` columns, missing or repeated IDs, unbalanced quotes, or unreadable `unions` are rejected and your current data is kept.
 - Importing keeps the stored photos; their tags reappear for people with the same ID.
 - For a backup you can restore in full in self-hosted mode, copy the whole `/data` folder.
 
