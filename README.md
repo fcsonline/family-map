@@ -18,6 +18,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF, and in the tree when pointing at the circle that joins the two.
 - Birth and union places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
+- Enhance a description with AI: Claude rewrites it in the style of the other descriptions, without adding facts, for you to check before saving. Only with your own server and a Claude API key ([how to set it up](#enhance-descriptions-with-ai)).
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - About: project name, source code, commit and build date of the running version, in the "More" menu.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
@@ -70,9 +71,24 @@ npm run server
 - `VITE_API_BASE_URL` sets the API base URL prefix. It is joined with `VITE_BASE_PATH` for relative paths; leave empty to use same-origin under the app base path.
 - `VITE_BASE_PATH` sets the build base path when serving the app from a subpath (example: `/family-map/`). Use `relative` to emit relative asset URLs.
 - `ALLOWED_ORIGINS` (API server, runtime) is a comma-separated list of other websites allowed to call the API, such as `https://family.example.com`. Only needed when the UI is served from a different origin than the API; by default other websites are blocked. Behind a reverse proxy over plain HTTP, forward the original `Host` (or `X-Forwarded-Host`) header, or list your address here.
+- `ANTHROPIC_API_KEY` (API server, runtime) turns on "Enhance with AI" in the description editor. See below.
 - `VITE_GIT_COMMIT` sets the commit shown under "About" in the "More" menu; if omitted, Vite tries `git rev-parse HEAD` and falls back to `unknown`.
 
 Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are not supported here.
+
+## Enhance descriptions with AI
+
+Needs self-hosted mode and a [Claude API key](https://platform.claude.com/). The key stays on the server. With Docker Compose, put it in a `.env` file next to `docker-compose.yml` (git ignores it) and start the app again:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+With `docker run`, add `-e ANTHROPIC_API_KEY`. Without a key the button is not shown.
+
+- Pressing the button sends the text, the person's name and up to six other descriptions, as examples of style, to Anthropic. Nothing is sent before that. The model used requires Anthropic to keep requests for 30 days.
+- Every use is charged to your key. Anyone who can open the app can use it, so set a spending limit in the Claude Console if the app is open to the internet.
+- The instructions for Claude are in `PROMPT`, in `server/enhance.js`.
 
 ## Export and import
 

@@ -77,6 +77,7 @@ const Description = ({ person }) => {
             label={t("description")}
             placeholder={t("descriptionPlaceholder")}
             value={draft}
+            person={person}
             disabled={isSaving}
             onChange={setDraft}
             onKeyDown={(event) => {

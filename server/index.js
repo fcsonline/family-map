@@ -28,6 +28,7 @@ import {
   parsePeopleCsv,
 } from "../shared/people.js";
 import { normalizePhotoDetails } from "../shared/photos.js";
+import { MAX_TEXT, canEnhance, enhance, pickExamples } from "./enhance.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -450,6 +451,34 @@ app.delete("/api/photos/:id", async (req, res) => {
 
 app.get("/api/changes", (_req, res) => {
   res.json(readChanges(KEPT_CHANGES));
+});
+
+// What this server can do, so the app only offers what works.
+app.get("/api/features", (_req, res) => {
+  res.json({ enhance: canEnhance() });
+});
+
+app.post("/api/enhance", async (req, res) => {
+  if (!canEnhance()) {
+    res.status(503).json({ error: "ANTHROPIC_API_KEY is not set", code: "enhance-off" });
+    return;
+  }
+  const { text, id, name } = req.body || {};
+  if (typeof text !== "string" || !text.trim()) {
+    res.status(400).json({ error: "text is required" });
+    return;
+  }
+  if (text.length > MAX_TEXT) {
+    res.status(413).json({ error: "The text is too long", code: "enhance-long" });
+    return;
+  }
+  try {
+    const people = (await all("SELECT * FROM people ORDER BY id")).map(normalizePerson);
+    const examples = pickExamples(people, id);
+    res.json({ text: await enhance({ text, name: String(name || ""), examples }) });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message, code: error.code });
+  }
 });
 
 app.get("/{*splat}", (req, res, next) => {

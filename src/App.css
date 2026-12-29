@@ -942,6 +942,30 @@ textarea {
   color: var(--leaf);
 }
 
+.rich-tools .rich-enhance {
+  margin-left: auto;
+}
+
+.rich-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rich-status:empty {
+  display: none;
+}
+
+.rich-text[aria-busy="true"] {
+  opacity: 0.5;
+}
+
 .rich-link {
   display: flex;
   flex-wrap: wrap;

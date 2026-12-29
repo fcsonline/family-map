@@ -10,6 +10,7 @@ services:
     environment:
       - PORT=3001
       - DATA_DIR=/data
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     volumes:
       - family-map-data:/data
 volumes:

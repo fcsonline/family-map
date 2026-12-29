@@ -14,6 +14,7 @@ export const useFamilyData = () => {
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [features, setFeatures] = useState({ enhance: false });
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -35,6 +36,10 @@ export const useFamilyData = () => {
   useEffect(() => {
     reload();
   }, [reload]);
+  useEffect(() => {
+    // Older servers do not have this address; the app works without it.
+    store.loadFeatures().then(setFeatures, () => {});
+  }, []);
 
   const actions = useMemo(
     () => ({
@@ -62,6 +67,7 @@ export const useFamilyData = () => {
       },
       exportData: store.exportData,
       loadChanges: store.loadChanges,
+      enhanceText: store.enhanceText,
       uploadPortrait: store.uploadPortrait,
       addPhoto: async (file, personId) => {
         const photo = await store.addPhoto(file, personId);
@@ -81,5 +87,5 @@ export const useFamilyData = () => {
     [reload],
   );
 
-  return { people, photos, loading, loadError, ...actions };
+  return { people, photos, loading, loadError, features, ...actions };
 };

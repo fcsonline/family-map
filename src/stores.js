@@ -73,6 +73,9 @@ export const apiStore = {
   updatePhoto: (photo) => requestJson(`/api/photos/${photo.id}`, jsonBody("PUT", photo)),
   deletePhoto: (id) => request(`/api/photos/${id}`, { method: "DELETE" }),
   loadChanges: () => requestJson("/api/changes"),
+  loadFeatures: () => requestJson("/api/features"),
+  enhanceText: async (details, signal) =>
+    (await requestJson("/api/enhance", { ...jsonBody("POST", details), signal })).text,
 };
 
 let connection = null;
@@ -273,4 +276,6 @@ export const localStore = {
     forgetPhoto(id);
   },
   loadChanges: async () => (await readAll("changes")).reverse(),
+  // Enhancing needs a server that keeps the Claude key secret.
+  loadFeatures: async () => ({ enhance: false }),
 };
