@@ -1,4 +1,4 @@
-import { slugifyId, splitIds } from "../shared/people.js";
+import { readUnions, slugifyId, splitIds } from "../shared/people.js";
 
 // Who is related to whom.
 export const fold = (value) =>
@@ -43,6 +43,19 @@ export const byBirth = (left, right) =>
   (left.birth_day || "9999").localeCompare(right.birth_day || "9999") ||
   left.name.localeCompare(right.name);
 
+// Every place written down, to suggest them while typing.
+export const knownPlaces = (family) =>
+  [
+    ...new Set([
+      ...family.people.map((person) => person.birth_place),
+      ...family.unions.map((union) => union.place),
+    ]),
+  ]
+    .filter(Boolean)
+    .sort();
+
+const coupleId = (left, right) => [left, right].sort().join("__");
+
 export const buildFamily = (people) => {
   const byId = new Map(people.map((person) => [person.id, person]));
   const childrenOf = new Map();
@@ -79,6 +92,21 @@ export const buildFamily = (people) => {
     }),
   );
   const declaredPartnersOf = (id) => [...(declaredOf.get(id) || [])];
+
+  // When and where couples joined. Either of the two records may tell; details
+  // about people who are not a couple (any more) are left out.
+  const unionByCouple = new Map();
+  people.forEach((person) =>
+    readUnions(person.unions).forEach(({ partner, date, place }) => {
+      const id = coupleId(person.id, partner);
+      if (!couples.has(id) || unionByCouple.has(id)) return;
+      unionByCouple.set(id, { partners: couples.get(id).partners, date, place });
+    }),
+  );
+  const unions = [...unionByCouple.values()];
+  const unionOf = (left, right) => unionByCouple.get(coupleId(left, right)) || null;
+  const haveChildren = (left, right) =>
+    Boolean(couples.get(coupleId(left, right))?.children.length);
 
   const lookUp = (ids) =>
     [...new Set(ids)].map((id) => byId.get(id)).filter(Boolean);
@@ -154,6 +182,9 @@ export const buildFamily = (people) => {
     coupleOfChild,
     relativesOf,
     declaredPartnersOf,
+    unions,
+    unionOf,
+    haveChildren,
     partnerOptionsOf,
     descendantsOf,
     parentRoleOf,

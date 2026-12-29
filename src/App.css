@@ -999,6 +999,36 @@ textarea {
   margin-inline: -6px;
 }
 
+/* In line with the names of the partners above. */
+.union {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline: 14px 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.union > svg {
+  flex: none;
+}
+
+.union-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.union-editor {
+  display: grid;
+  gap: 10px;
+  margin: 4px 6px 10px;
+}
+
+.union-editor .button-row {
+  justify-content: flex-end;
+}
+
 .relatives-list > .add-row,
 .add-pair {
   margin-inline: 6px;

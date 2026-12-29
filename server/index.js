@@ -55,14 +55,17 @@ const initDb = async () => {
       father TEXT,
       mother TEXT,
       partners TEXT,
+      unions TEXT,
       avatar_url TEXT,
       info TEXT
     )`,
   );
-  // Databases made by earlier versions lack this column.
+  // Databases made by earlier versions lack these columns.
   const columns = await all("PRAGMA table_info(people)");
-  if (!columns.some(({ name }) => name === "partners")) {
-    await run("ALTER TABLE people ADD COLUMN partners TEXT");
+  for (const added of ["partners", "unions"]) {
+    if (!columns.some(({ name }) => name === added)) {
+      await run(`ALTER TABLE people ADD COLUMN ${added} TEXT`);
+    }
   }
   await run(
     `CREATE TABLE IF NOT EXISTS photos (

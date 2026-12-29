@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { LuArrowLeft, LuArrowLeftRight, LuArrowRight, LuTrash2, LuX } from "react-icons/lu";
-import { joinIds, splitIds } from "../../shared/people.js";
+import { joinIds, splitIds, withUnion } from "../../shared/people.js";
 import { isBefore, isFullDate, isIsoDate } from "../dates";
-import { DETAILS, freeId, peopleToFill } from "../family";
+import { DETAILS, freeId, knownPlaces, peopleToFill } from "../family";
 import { cropPortrait } from "../images";
 import { useApp } from "../ui";
 import { Avatar, PersonChip, PersonFinder } from "./Common";
@@ -185,10 +185,7 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
     return Object.values(DETAILS).find((field) => !initial[field]) || "name";
   });
   const placesId = useId();
-  const places = useMemo(
-    () => [...new Set(family.people.map((entry) => entry.birth_place).filter(Boolean))].sort(),
-    [family],
-  );
+  const places = useMemo(() => knownPlaces(family), [family]);
 
   const isDirty =
     Boolean(customId) || Object.keys(empty).some((field) => draft[field] !== initial[field]);
@@ -238,11 +235,15 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
     setError("");
     setIsBusy(true);
     try {
+      let next = { ...draft, id };
       if (person) {
         const removed = splitIds(initial.partners).filter((other) => !partnerIds.includes(other));
         await unlinkPartners(id, removed);
+        next = removed
+          .filter((other) => !family.haveChildren(id, other))
+          .reduce((record, other) => withUnion(record, other, null), next);
       }
-      const saved = await savePerson({ ...draft, id });
+      const saved = await savePerson(next);
       setDirty(false);
       await onSaved(saved, step);
     } catch {

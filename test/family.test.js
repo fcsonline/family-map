@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { normalizePerson, parsePeopleCsv } from "../shared/people.js";
+import { normalizePerson, parsePeopleCsv, withUnion } from "../shared/people.js";
 import { normalizePhotoDetails } from "../shared/photos.js";
 import { historyBetween, lifeEvents, LOCALES, REGIONS } from "../src/events.js";
 import { buildFamily, peopleToFill, searchPeople } from "../src/family.js";
@@ -264,4 +264,26 @@ test("family stats add up", () => {
   assert.deepEqual([empty.people, empty.generations, empty.decades.length], [0, 0, 0]);
   const loop = buildFamily([person("a", { father: "b" }), person("b", { father: "a" })]);
   assert.ok(familyStats(loop, []).generations > 0);
+});
+
+test("a union is known from either record, only while the two are a couple", () => {
+  const unions = (partner, date, place = "") => JSON.stringify([{ partner, date, place }]);
+  const people = [
+    person("dad", { birth_day: "1940", unions: unions("mum", "1964-05-02", "Roses") }),
+    person("mum", { birth_day: "1942" }),
+    person("kid", { father: "dad", mother: "mum", unions: unions("friend", "1990") }),
+    person("friend"),
+  ];
+  const family = buildFamily(people);
+  assert.equal(family.unionOf("mum", "dad").place, "Roses");
+  assert.equal(family.unionOf("kid", "friend"), null);
+  assert.equal(family.unions.length, 1);
+  const event = lifeEvents(family.byId.get("mum"), family, [], "en-US").find(
+    ({ kind }) => kind === "union",
+  );
+  assert.deepEqual([event.year, event.age, event.person.id], [1964, 22, "dad"]);
+
+  const changed = withUnion(people[0], "mum", { date: "1965", place: "" });
+  assert.equal(buildFamily([changed, ...people.slice(1)]).unionOf("dad", "mum").date, "1965");
+  assert.equal(withUnion(changed, "mum", { date: "", place: "" }).unions, "");
 });

@@ -96,6 +96,12 @@ export const lifeEvents = (person, family, regions, locale) => {
   addRelatives(siblings, "siblingBorn", "birth_day");
   addRelatives(children, "childBorn", "birth_day");
   addRelatives([father, mother], "parentDied", "death_day");
+  partners.forEach((partner) => {
+    const { date = "", place = "" } = family.unionOf(person.id, partner.id) || {};
+    const year = getYearFromDate(date);
+    if (year === null || year < life.birth || year > last) return;
+    events.push({ kind: "union", year, date, place, person: partner });
+  });
   addRelatives(partners, "partnerDied", "death_day");
   addRelatives(siblings, "siblingDied", "death_day");
   addRelatives(children, "childDied", "death_day");

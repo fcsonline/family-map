@@ -10,6 +10,7 @@ export const PERSON_FIELDS = [
   "father",
   "mother",
   "partners",
+  "unions",
   "avatar_url",
   "info",
 ];
@@ -22,6 +23,45 @@ export const splitIds = (value) => [
 ];
 export const joinIds = (ids) => ids.join(";");
 
+// Unions tell when and where someone joined a partner. They are stored as JSON:
+// [{"partner":"ann","date":"1965-06-12","place":"Roses"}]. Null if unreadable.
+const parseUnions = (value) => {
+  if (!value?.trim()) return [];
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+};
+const unionText = (value) => String(value ?? "").trim();
+export const readUnions = (value) => {
+  const seen = new Set();
+  return (parseUnions(value) || [])
+    .map((union) => ({
+      partner: unionText(union?.partner),
+      date: unionText(union?.date),
+      place: unionText(union?.place),
+    }))
+    .filter(({ partner, date, place }) => {
+      if (!partner || seen.has(partner) || (!date && !place)) return false;
+      seen.add(partner);
+      return true;
+    });
+};
+export const writeUnions = (unions) => (unions.length ? JSON.stringify(unions) : "");
+
+// The same person with these details of their union; empty details remove it.
+export const withUnion = (person, partner, details) => ({
+  ...person,
+  unions: writeUnions([
+    ...readUnions(person.unions).filter((union) => union.partner !== partner),
+    ...(details?.date || details?.place
+      ? [{ partner, date: details.date, place: details.place }]
+      : []),
+  ]),
+});
+
 export const normalizePerson = (row) => ({
   id: normalizeId(row.id),
   name: row.name?.trim() || "Unknown",
@@ -31,6 +71,9 @@ export const normalizePerson = (row) => ({
   father: normalizeId(row.father),
   mother: normalizeId(row.mother),
   partners: joinIds(splitIds(row.partners).filter((id) => id !== normalizeId(row.id))),
+  unions: writeUnions(
+    readUnions(row.unions).filter(({ partner }) => partner !== normalizeId(row.id)),
+  ),
   avatar_url: row.avatar_url?.trim() || "",
   info: row.info?.trim() || "",
 });
@@ -44,7 +87,7 @@ export const slugifyId = (value) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-// `code` is one of: columns, malformed, empty, missing-id, duplicate-id.
+// `code` is one of: columns, malformed, empty, missing-id, duplicate-id, unions.
 export class CsvImportError extends Error {
   constructor(code, message) {
     super(message);
@@ -67,6 +110,9 @@ export const parsePeopleCsv = (text) => {
   }
   if (parsed.errors.some((error) => error.type === "Quotes")) {
     throw new CsvImportError("malformed", "The CSV has unbalanced quotes");
+  }
+  if (parsed.data.some((row) => parseUnions(row.unions) === null)) {
+    throw new CsvImportError("unions", "The unions column has unreadable values");
   }
   const people = parsed.data.map(normalizePerson);
   if (!people.length) {

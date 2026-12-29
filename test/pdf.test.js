@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 
 const people = [
   { id: "joan", name: "Joan <Puig> & Fills", birth_day: "1880", death_day: "1950-03-02", birth_place: "Roses" },
-  { id: "ana", name: "Ana Peña", birth_day: "1885-05", partners: "eve" },
+  { id: "ana", name: "Ana Peña", birth_day: "1885-05", partners: "eve", unions: '[{"partner":"joan","date":"1908-06","place":"Cadaqués"}]' },
   { id: "bob", name: "Bob", birth_day: "1910-01-31", father: "joan", mother: "ana", info: "A **sailor**.\nSee [his ship](https://example.org/ship)." },
   { id: "eve", name: "Eve", avatar_url: "https://example.org/eve.jpg", father: "nobody" },
 ].map(normalizePerson);
@@ -70,7 +70,9 @@ test("the PDF tells everything that is stored", () => {
     "Age: 70 years",
     "Father: Joan <Puig> & Fills (1880 – 1950)",
     "Father: nobody (no record)",
-    "Partners: Joan <Puig> & Fills (1880 – 1950), Eve",
+    "Partners: Joan <Puig> & Fills (1880 – 1950) (union: Jun 1908 · Cadaqués), Eve",
+    "Jun 1908\nUnion with Ana Peña · Cadaqués",
+    "Union of Ana Peña and Joan <Puig> & Fills · Cadaqués",
     "Mar 2, 1950\nJoan <Puig> & Fills dies, their parent\nage 40",
     "A sailor.\nSee his ship.",
     "Portrait address (URL): https://example.org/eve.jpg",
