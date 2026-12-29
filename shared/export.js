@@ -9,6 +9,19 @@ import { PERSON_FIELDS, slugifyId } from "./people.js";
 
 const PHOTO_FIELDS = ["file", "caption", "taken_on", "place", "people", "tags"];
 
+export const peopleCsv = (people) => Papa.unparse({ fields: PERSON_FIELDS, data: people });
+export const photosCsv = (rows) => Papa.unparse({ fields: PHOTO_FIELDS, data: rows });
+
+// `names` maps the ID of each person to their name.
+export const photoRow = ({ caption, taken_on, place, tags }, file, names) => ({
+  file,
+  caption,
+  taken_on,
+  place,
+  people: tags.map((tag) => names.get(tag.person_id) || tag.person_id).join("; "),
+  tags: JSON.stringify(tags),
+});
+
 const makeNamer = (folder) => {
   const used = new Set();
   return (label, extension) => {
@@ -45,24 +58,17 @@ async function* exportFiles(people, photos, readImage) {
   const names = new Map(people.map((person) => [person.id, person.name]));
   const namePhoto = makeNamer("photos");
   const rows = [];
-  for (const { url, caption, taken_on, place, tags } of photos) {
-    const tagged = tags.map((tag) => names.get(tag.person_id) || tag.person_id);
-    const input = await readImage(url);
-    const file = input ? namePhoto(tagged[0] || "", "jpg") : "";
+  for (const photo of photos) {
+    const first = photo.tags[0]?.person_id || "";
+    const input = await readImage(photo.url);
+    const file = input ? namePhoto(names.get(first) || first, "jpg") : "";
     if (input) yield { name: file, input };
-    rows.push({
-      file,
-      caption,
-      taken_on,
-      place,
-      people: tagged.join("; "),
-      tags: JSON.stringify(tags),
-    });
+    rows.push(photoRow(photo, file, names));
   }
 
   // Last, so a photo whose file is missing is listed with an empty `file`.
-  yield { name: "photos.csv", input: Papa.unparse({ fields: PHOTO_FIELDS, data: rows }) };
-  yield { name: "people.csv", input: Papa.unparse({ fields: PERSON_FIELDS, data: people }) };
+  yield { name: "photos.csv", input: photosCsv(rows) };
+  yield { name: "people.csv", input: peopleCsv(people) };
 }
 
 export const EXPORT_FILENAME = "family-map.zip";

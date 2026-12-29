@@ -6,6 +6,7 @@ import {
   LuDownload,
   LuEllipsis,
   LuEye,
+  LuFileText,
   LuHistory,
   LuImages,
   LuInfo,
@@ -94,7 +95,7 @@ const Menu = ({ label, icon: TriggerIcon = LuEllipsis, isActive = false, items }
   );
 };
 
-export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onStats, isTimeOpen, onTime, onImport, onExport, onPrint, onSettings, onStorage, onAbout }) => {
+export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onStats, isTimeOpen, onTime, onImport, onExport, onExportPdf, onPrint, onSettings, onStorage, onAbout }) => {
   const { t, family, selectPerson } = useApp();
   // Ways to look at the family. Small screens have no room for a second menu.
   const views = [
@@ -155,6 +156,9 @@ export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdi
               : []),
             ...(canEdit ? [{ key: "importCsv", icon: LuUpload, onClick: onImport }] : []),
             { key: "exportData", icon: LuDownload, onClick: onExport },
+            ...(family.people.length
+              ? [{ key: "exportPdf", icon: LuFileText, onClick: onExportPdf }]
+              : []),
             { key: "settings", icon: LuSettings, onClick: onSettings },
             { key: "storage", icon: LuDatabase, onClick: onStorage },
             { key: "about", icon: LuInfo, onClick: onAbout },

@@ -22,6 +22,7 @@ import { getLife, getLifeRange } from "./dates";
 import { LOCALES, REGIONS } from "./events";
 import { buildFamily, freeId, peopleToFill, searchPeople } from "./family";
 import { makeTranslate } from "./i18n";
+import { makePdf, PDF_FILENAME } from "./pdf";
 import { AppContext, readRoute, useMediaQuery, useStoredState, writeRoute } from "./ui";
 import { useFamilyData } from "./useFamilyData";
 
@@ -378,15 +379,15 @@ const App = () => {
       notify(t("deleteFailed"), "error");
     }
   };
-  const exportData = async () => {
+  const download = async (message, filename, makeFile) => {
+    notify(t(message));
     if (isExportingRef.current) return;
     isExportingRef.current = true;
-    notify(t("exporting"));
     try {
-      const url = URL.createObjectURL(await data.exportData(people));
+      const url = URL.createObjectURL(await makeFile());
       const link = document.createElement("a");
       link.href = url;
-      link.download = EXPORT_FILENAME;
+      link.download = filename;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
@@ -395,6 +396,12 @@ const App = () => {
       isExportingRef.current = false;
     }
   };
+  const exportData = () =>
+    download("exporting", EXPORT_FILENAME, () => data.exportData(people));
+  const exportPdf = () =>
+    download("exportingPdf", PDF_FILENAME, () =>
+      makePdf({ family, photos, regions, locale, t }),
+    );
 
   const app = {
     t,
@@ -497,6 +504,7 @@ const App = () => {
           onTime={() => (year === null ? travelWith(selectedId) : setYear(null))}
           onImport={() => setDialog("import")}
           onExport={exportData}
+          onExportPdf={exportPdf}
           onPrint={() => canvasRef.current?.print()}
           onSettings={() => setDialog("settings")}
           onStorage={() => setDialog("storage")}
