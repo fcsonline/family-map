@@ -1,8 +1,9 @@
-import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BaseEdge,
   Handle,
+  NodeToolbar,
   Position,
   ReactFlow,
   ReactFlowProvider,
@@ -12,7 +13,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/style.css";
 import { LuMaximize, LuMinus, LuPlus } from "react-icons/lu";
-import { formatLifespan, getLife } from "../dates";
+import { formatDate, formatLifespan, getLife } from "../dates";
 import { CARD, layoutFamily } from "../familyLayout";
 import { useApp } from "../ui";
 import { Avatar } from "./Common";
@@ -71,13 +72,33 @@ const PersonCard = memo(({ data: { person } }) => {
   );
 });
 
-const MeetingPoint = memo(() => (
-  <span className="meeting">
-    <Handle type="target" id="left" position={Position.Left} isConnectable={false} />
-    <Handle type="target" id="right" position={Position.Right} isConnectable={false} />
-    <Handle type="source" id="bottom" position={Position.Bottom} isConnectable={false} />
-  </span>
-));
+// Where the lines of two partners meet. Pointing at it tells about their union.
+const MeetingPoint = memo(({ data: { union } }) => {
+  const { locale } = useApp();
+  const [isPointed, setIsPointed] = useState(false);
+  return (
+    <span
+      className={`meeting ${union ? "has-union" : ""}`}
+      onMouseEnter={() => setIsPointed(true)}
+      onMouseLeave={() => setIsPointed(false)}
+    >
+      <Handle type="target" id="left" position={Position.Left} isConnectable={false} />
+      <Handle type="target" id="right" position={Position.Right} isConnectable={false} />
+      <Handle type="source" id="bottom" position={Position.Bottom} isConnectable={false} />
+      {union && (
+        <NodeToolbar
+          isVisible={isPointed}
+          position={Position.Bottom}
+          offset={16}
+          className="union-tip"
+          role="tooltip"
+        >
+          {[formatDate(union.date, locale), union.place].filter(Boolean).join(" · ")}
+        </NodeToolbar>
+      )}
+    </span>
+  );
+});
 
 const FamilyLine = memo(({ id, sourceX, sourceY, targetX, targetY, targetPosition, data }) => {
   const view = useContext(ViewContext);
@@ -129,13 +150,13 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
         height: CARD.height,
         data: { person: family.byId.get(id) },
       })),
-      ...layout.meetings.map(({ id, x, y }) => ({
+      ...layout.meetings.map(({ id, partners, x, y }) => ({
         id,
         type: "meeting",
         position: { x: x - MEETING / 2, y: y - MEETING / 2 },
         width: MEETING,
         height: MEETING,
-        data: {},
+        data: { union: family.unionOf(...partners) },
       })),
     ],
     [layout, family],
