@@ -39,7 +39,7 @@ export const freeId = (byId, name) => {
   return id;
 };
 
-const byBirth = (left, right) =>
+export const byBirth = (left, right) =>
   (left.birth_day || "9999").localeCompare(right.birth_day || "9999") ||
   left.name.localeCompare(right.name);
 

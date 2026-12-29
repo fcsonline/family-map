@@ -19,6 +19,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - About: project name, source code, commit and build date of the running version, in the "More" menu.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
+- Export as PDF: the whole family as one document to print or archive.
 - Data kept in the browser, or on your own server (SQLite and files).
 
 Descriptions can have bold, italic and links. They are stored as plain text, also in CSV files: `**bold**`, `*italic*` and `[text](https://example.org)`.
@@ -79,6 +80,17 @@ Note: The Vite config uses the default `VITE_` env prefix; custom prefixes are n
 - `photos.csv`: file, caption, date, place and people of each photo. `tags` holds the person IDs and face positions as JSON. `file` is empty if the image is missing on the server.
 - `photos/`: all the photos, named after the first person tagged in them.
 - `portraits/`: portraits stored with the app, named after the person's ID. Portraits that link to another website stay as links in `people.csv`.
+
+"Export as PDF" in the "More" menu downloads `family-map.pdf`, in the language of the app. It is made in the browser and has:
+
+- The family tree, as a drawing that stays sharp when zoomed in.
+- A record of each person: dates, places, family, description, portrait, and the photos they are in.
+- A chronology with the family, the photos and the historical events chosen in Settings.
+- The photos (up to 1600 pixels per side) with their date, place and people. The ZIP file has them in their stored size.
+- The family in numbers, and what is still missing.
+- `people.csv` and `photos.csv` as attachments. `people.csv` can be imported again; `file` in `photos.csv` is the place of the photo in the PDF.
+
+Its font covers the Latin, Greek and Cyrillic alphabets. Other characters, such as Chinese or emoji, show as empty boxes in the pages, but are kept in the attached files. Portraits from websites that do not allow copying them appear as links.
 
 "Import CSV" replaces everyone in the tree:
 
