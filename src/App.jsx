@@ -3,6 +3,7 @@ import { LuPlus, LuTriangleAlert, LuUpload } from "react-icons/lu";
 import { EXPORT_FILENAME } from "../shared/export.js";
 import { joinIds, readUnions, splitIds, withUnion } from "../shared/people.js";
 import "./App.css";
+import { ChangesDialog } from "./components/ChangesDialog";
 import {
   AboutDialog,
   ConfirmDialog,
@@ -523,6 +524,7 @@ const App = () => {
             photos.length ? setDialog("slideshow") : notify(t("slideshowEmpty"))
           }
           onStats={() => setDialog("stats")}
+          onChanges={() => setDialog("changes")}
           isTimeOpen={year !== null}
           onTime={() => (year === null ? travelWith(selectedId) : setYear(null))}
           onImport={() => setDialog("import")}
@@ -657,6 +659,16 @@ const App = () => {
         {dialog === "stats" && (
           <StatsDialog
             photos={photos}
+            onClose={() => setDialog("")}
+            onSelect={(id) => {
+              setDialog("");
+              selectPerson(id);
+            }}
+          />
+        )}
+        {dialog === "changes" && (
+          <ChangesDialog
+            loadChanges={data.loadChanges}
             onClose={() => setDialog("")}
             onSelect={(id) => {
               setDialog("");

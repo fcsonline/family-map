@@ -61,6 +61,7 @@ export const useFamilyData = () => {
         await reload();
       },
       exportData: store.exportData,
+      loadChanges: store.loadChanges,
       uploadPortrait: store.uploadPortrait,
       addPhoto: async (file, personId) => {
         const photo = await store.addPhoto(file, personId);
