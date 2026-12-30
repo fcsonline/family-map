@@ -741,6 +741,9 @@ textarea {
   display: flex;
   flex-direction: column;
   min-width: 230px;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: 14px;
   background: var(--surface);
@@ -749,6 +752,7 @@ textarea {
 
 .menu-list button {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
   min-height: 42px;
@@ -845,10 +849,15 @@ textarea {
   gap: 14px;
 }
 
+/* Stays in reach while scrolling, without taking up room: the negative margin
+   makes up for its height and the gap below it. */
 .panel-close {
-  position: absolute;
-  top: -8px;
-  right: -8px;
+  position: sticky;
+  z-index: 3;
+  top: -12px;
+  align-self: flex-end;
+  margin: -8px -8px -60px 0;
+  background: var(--surface);
 }
 
 .person-header h2 {
@@ -1472,6 +1481,12 @@ textarea {
 }
 
 .dialog-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: -22px -24px -8px;
+  padding: 22px 24px 8px;
+  background: var(--surface);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1959,6 +1974,12 @@ summary.bars-row::-webkit-details-marker {
 }
 
 .viewer-side header {
+  position: sticky;
+  z-index: 1;
+  top: -16px;
+  margin: -16px -20px 0;
+  padding: 16px 20px 4px;
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2219,6 +2240,21 @@ summary.bars-row::-webkit-details-marker {
     font-size: 22px;
   }
 
+  /* The results get the whole width, not just that of the search box. */
+  .top-bar .finder-list {
+    position: fixed;
+    inset: 70px 8px auto;
+    max-height: min(340px, calc(100dvh - 82px));
+  }
+
+  .tag-picker {
+    width: 220px;
+  }
+}
+
+/* Phones held upright, and narrow windows */
+
+@media (max-width: 599px), (max-width: 859px) and (min-height: 501px) {
   .viewer[open] {
     grid-template-rows: minmax(0, 1fr) minmax(0, auto);
     grid-template-columns: 1fr;
@@ -2232,9 +2268,111 @@ summary.bars-row::-webkit-details-marker {
     max-height: 44dvh;
     border-radius: 20px 20px 0 0;
   }
+}
 
-  .tag-picker {
-    width: 220px;
+/* Phones on their side: the picture needs all the height there is */
+
+@media (min-width: 600px) and (max-height: 500px) {
+  .viewer[open] {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .viewer-stage {
+    margin: 12px;
+  }
+
+  .tag-picker .finder-list {
+    max-height: 110px;
+  }
+}
+
+@media (max-width: 599px) {
+  /* Time travel takes the whole width, with the zoom buttons above it. */
+  .time,
+  .app:has(.panel) .time {
+    left: 8px;
+  }
+
+  .app:has(.time) .zoom-controls {
+    bottom: 172px;
+  }
+
+  .form-footer {
+    padding-inline: 16px;
+  }
+
+  .form-footer .button {
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 374px) {
+  .field-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .form-footer .button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Fingers: iPhones zoom into fields with text under 16px, and small targets
+   are hard to hit */
+
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .rich-text {
+    font-size: 16px;
+  }
+
+  .text-button,
+  .segments button,
+  .check {
+    min-height: 40px;
+  }
+
+  .text-button {
+    min-width: 40px;
+    justify-content: center;
+  }
+
+  .rich-tools .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .advanced summary,
+  .bars-row {
+    padding-block: 8px;
+  }
+
+  /* More room to tap, in the same place. */
+  .article,
+  .link-button,
+  .slideshow-info button {
+    margin-block: -8px;
+    padding-block: 8px;
+  }
+
+  .missing {
+    row-gap: 18px;
+  }
+
+  .time input[type="range"] {
+    height: 40px;
+  }
+
+  .time input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+  }
+
+  .time input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
   }
 }
 

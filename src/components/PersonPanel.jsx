@@ -573,15 +573,15 @@ export const PersonPanel = ({ person, photos, onClose, onEdit, onOpenPhoto }) =>
         if (canEdit) addPhotos([...event.dataTransfer.files], person.id);
       }}
     >
+      <button
+        type="button"
+        className="icon-button panel-close"
+        onClick={onClose}
+        aria-label={t("close")}
+      >
+        <LuX />
+      </button>
       <header className="person-header">
-        <button
-          type="button"
-          className="icon-button panel-close"
-          onClick={onClose}
-          aria-label={t("close")}
-        >
-          <LuX />
-        </button>
         <Avatar person={person} className="is-large" />
         <h2 ref={headingRef}>{person.name}</h2>
         <ul className="facts">
