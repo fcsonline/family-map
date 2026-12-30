@@ -134,7 +134,7 @@ const nodeTypes = { person: PersonCard, meeting: MeetingPoint };
 const edgeTypes = { family: FamilyLine };
 const MEETING = 12;
 
-const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }) => {
+const Canvas = ({ family, theme, selectedId, onSelect, onMenu, panelWidth, controlsRef }) => {
   const { t } = useApp();
   const flow = useReactFlow();
   const rootRef = useRef(null);
@@ -295,6 +295,12 @@ const Canvas = ({ family, theme, selectedId, onSelect, panelWidth, controlsRef }
       zoomOnDoubleClick={false}
       onNodeClick={(_event, node) => {
         if (node.type === "person") onSelect(node.id);
+      }}
+      // Also a long press on Android, and the menu key on a focused card.
+      onNodeContextMenu={(event, node) => {
+        if (node.type !== "person") return;
+        event.preventDefault();
+        onMenu({ personId: node.id, x: event.clientX, y: event.clientY });
       }}
     >
       <Background gap={28} size={1.6} />

@@ -750,6 +750,13 @@ textarea {
   box-shadow: var(--shadow), 0 0 0 1px var(--line);
 }
 
+.menu-list.is-context {
+  position: fixed;
+  z-index: 12;
+  inset: 0 auto auto 0;
+  min-width: 190px;
+}
+
 .menu-list button {
   display: flex;
   flex: none;

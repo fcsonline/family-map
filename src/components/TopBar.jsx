@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   LuChartColumn,
   LuChevronDown,
@@ -23,39 +23,21 @@ import {
 import { withBasePath } from "../config";
 import { useApp } from "../ui";
 import { PersonFinder } from "./Common";
+import { MenuItems, useMenu } from "./Menu";
 
 // Opens from an icon, or from a button with text when it has a `label`.
 const Menu = ({ label, icon: TriggerIcon = LuEllipsis, isActive = false, items }) => {
   const { t } = useApp();
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef(null);
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    rootRef.current.querySelector("[role^=menuitem]")?.focus();
-    const closeOutside = (event) => {
-      if (!rootRef.current.contains(event.target)) setIsOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOutside, true);
-    return () => document.removeEventListener("pointerdown", closeOutside, true);
-  }, [isOpen]);
-
-  const moveFocus = (event) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      setIsOpen(false);
-      rootRef.current.querySelector("button").focus();
-      return;
-    }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (!step || !isOpen) return;
-    event.preventDefault();
-    const entries = [...rootRef.current.querySelectorAll("[role^=menuitem]")];
-    const index = entries.indexOf(document.activeElement);
-    entries[(index + step + entries.length) % entries.length].focus();
+  const close = (isDismissed) => {
+    setIsOpen(false);
+    if (isDismissed) rootRef.current.querySelector("button").focus();
   };
+  const onKeyDown = useMenu(rootRef, isOpen, close);
 
   return (
-    <div className="menu" ref={rootRef} onKeyDown={moveFocus}>
+    <div className="menu" ref={rootRef} onKeyDown={onKeyDown}>
       <button
         type="button"
         className={label ? `button is-plain ${isActive ? "is-active" : ""}` : "icon-button"}
@@ -75,21 +57,7 @@ const Menu = ({ label, icon: TriggerIcon = LuEllipsis, isActive = false, items }
       </button>
       {isOpen && (
         <div className="menu-list" role="menu">
-          {items.map(({ key, icon: Icon, isOn, onClick }) => (
-            <button
-              key={key}
-              type="button"
-              role={isOn === undefined ? "menuitem" : "menuitemcheckbox"}
-              aria-checked={isOn}
-              onClick={() => {
-                setIsOpen(false);
-                onClick();
-              }}
-            >
-              <Icon />
-              {t(key)}
-            </button>
-          ))}
+          <MenuItems items={items} onClose={close} />
         </div>
       )}
     </div>

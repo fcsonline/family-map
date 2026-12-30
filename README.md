@@ -5,6 +5,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 ## Features
 
 - Family tree with one card per person. Families without any relation are drawn apart from each other.
+- Right-click a card (or long-press it on Android) to center it, follow that person in time travel, or edit them. If the app is read-only, the last option unlocks it first.
 - Person panel with dates, description, photos, family and a timeline of their life. Every person has their own address (`#/person/<id>`).
 - Photos for each person, with tagged faces. Point at the picture (or tap it) to see the tags, or at a name to see just that one. Click a tag to go to that person.
 - Slideshow: all the photos in fullscreen, oldest first, moving on by themselves, with their place, date and people. It is in the "View" menu, together with time travel and printing (on small screens, all of them are in "More").
@@ -31,6 +32,7 @@ Descriptions can have bold, italic and links. They are stored as plain text, als
 
 - `/` or `Ctrl+K`: search
 - `e`: edit the open person (when unlocked)
+- `Shift+F10` or the menu key: options of the focused card
 - `Ctrl+B`, `Ctrl+I`, `Ctrl+K`: bold, italic and link in a description
 - `Ctrl+Enter`: save a description
 - `Enter`: save and go to the next person while filling in details (`Ctrl+Enter` from the description)

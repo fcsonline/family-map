@@ -12,6 +12,7 @@ import {
   StorageDialog,
 } from "./components/Dialogs";
 import { FamilyCanvas } from "./components/FamilyCanvas";
+import { PersonMenu } from "./components/Menu";
 import { PersonForm } from "./components/PersonForm";
 import { PersonPanel } from "./components/PersonPanel";
 import { PhotoViewer } from "./components/PhotoViewer";
@@ -95,6 +96,8 @@ const App = () => {
   const [canEdit, setCanEdit] = useState(false);
   const [dialog, setDialog] = useState("");
   const [viewer, setViewer] = useState(null);
+  // { personId, x, y } while the menu of a card is open.
+  const [cardMenu, setCardMenu] = useState(null);
   const [question, setQuestion] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [uploads, setUploads] = useState({});
@@ -210,6 +213,14 @@ const App = () => {
     setTravelerId(own ? id : "");
     setYear(own ? own.min : (year ?? range.min));
     if (own) canvasRef.current?.center(id);
+  };
+  const editPerson = async (id) => {
+    // Already open: leave what is being written alone.
+    if (form === "edit" && id === selectedId) return;
+    if (!(await canLeave())) return;
+    setCanEdit(true);
+    show(id);
+    setForm("edit");
   };
   const toggleLock = async () => {
     if (!canEdit) {
@@ -503,6 +514,7 @@ const App = () => {
                 theme={activeTheme}
                 selectedId={person ? selectedId : ""}
                 onSelect={selectPerson}
+                onMenu={setCardMenu}
                 matchIds={matchIds}
                 issueIds={issueIds}
                 year={year}
@@ -616,6 +628,17 @@ const App = () => {
           </aside>
         )}
 
+        {cardMenu && family.byId.has(cardMenu.personId) && (
+          <PersonMenu
+            key={`${cardMenu.personId}-${cardMenu.x}-${cardMenu.y}`}
+            {...cardMenu}
+            person={family.byId.get(cardMenu.personId)}
+            onCenter={(id) => canvasRef.current?.center(id)}
+            onTravel={travelWith}
+            onEdit={editPerson}
+            onClose={() => setCardMenu(null)}
+          />
+        )}
         {viewerPhoto && (
           <PhotoViewer
             photos={viewerPhotos}

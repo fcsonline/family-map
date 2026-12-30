@@ -42,6 +42,7 @@ export const messages = {
   openMap: ["Open in Google Maps", "Abrir en Google Maps", "Obre a Google Maps", "Abrir no Google Maps"],
   noDates: ["Dates unknown", "Fechas desconocidas", "Dates desconegudes", "Datas desconhecidas"],
   edit: ["Edit", "Editar", "Edita", "Editar"],
+  center: ["Center", "Centrar", "Centra", "Centralizar"],
   description: ["Description", "Descripción", "Descripció", "Descrição"],
   descriptionAdd: ["Add description", "Añadir descripción", "Afegeix descripció", "Adicionar descrição"],
   descriptionPlaceholder: ["Write what you remember: their work, their character, stories…", "Escribe lo que recuerdes: su trabajo, su carácter, anécdotas…", "Escriu el que recordis: la feina, el caràcter, anècdotes…", "Escreva o que você lembra: o trabalho, o jeito de ser, histórias…"],
