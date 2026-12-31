@@ -5,7 +5,7 @@ import { isBefore, isFullDate, isIsoDate } from "../dates";
 import { DETAILS, freeId, knownPlaces, peopleToFill } from "../family";
 import { cropPortrait } from "../images";
 import { useApp } from "../ui";
-import { Avatar, PersonChip, PersonFinder } from "./Common";
+import { Avatar, Field, PersonChip, PersonField, PersonFinder } from "./Common";
 import { RichTextEditor } from "./RichText";
 
 const empty = {
@@ -19,55 +19,6 @@ const empty = {
   partners: "",
   avatar_url: "",
   info: "",
-};
-
-const Field = ({ label, children }) => {
-  const id = useId();
-  return (
-    <div className="field">
-      <label id={`${id}-label`} htmlFor={id}>
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  );
-};
-
-const ParentField = ({ label, value, options, onChange }) => {
-  const { t, family } = useApp();
-  const parent = family.byId.get(value);
-  return (
-    <Field label={label}>
-      {(id) =>
-        value ? (
-          <div className="picked">
-            <PersonChip
-              id={id}
-              person={parent || { ...empty, id: value, name: value }}
-              onClick={() => onChange("")}
-              title={t("clear")}
-            />
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => onChange("")}
-              aria-label={`${t("clear")}: ${label}`}
-            >
-              <LuX />
-            </button>
-          </div>
-        ) : (
-          <PersonFinder
-            inputId={id}
-            label={label}
-            people={options}
-            placeholder={t("pickPerson")}
-            onPick={(person) => onChange(person.id)}
-          />
-        )
-      }
-    </Field>
-  );
 };
 
 const PartnersField = ({ value, options, onChange }) => {
@@ -326,7 +277,7 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
         ))}
       </datalist>
 
-      <ParentField
+      <PersonField
         label={t("father")}
         value={draft.father}
         options={parentOptions.filter(
@@ -346,7 +297,7 @@ export const PersonForm = ({ person, preset, sibling, quick, onSaved, onCancel, 
           {t("swapParents")}
         </button>
       )}
-      <ParentField
+      <PersonField
         label={t("mother")}
         value={draft.mother}
         options={parentOptions.filter(

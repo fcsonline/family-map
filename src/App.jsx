@@ -88,6 +88,12 @@ const App = () => {
     true,
     (value) => typeof value === "boolean",
   );
+  // Who the tree is centered on when the app opens; "" for nobody.
+  const [startId, setStartId] = useStoredState(
+    "family-map-start-person",
+    "",
+    (value) => typeof value === "string",
+  );
   const [selectedId, setSelectedId] = useState(readRoute);
   // null, "edit", { preset, link } while adding someone, or
   // { quick: { detail, ids, index } } while filling in details one by one.
@@ -407,6 +413,8 @@ const App = () => {
         { keepParents: false },
       );
       await data.deletePerson(person.id);
+      // Someone new could get the same ID later.
+      if (startId === person.id) setStartId("");
       dirtyRef.current.clear();
       show("");
     } catch {
@@ -513,6 +521,7 @@ const App = () => {
                 family={family}
                 theme={activeTheme}
                 selectedId={person ? selectedId : ""}
+                startId={startId}
                 onSelect={selectPerson}
                 onMenu={setCardMenu}
                 matchIds={matchIds}
@@ -655,6 +664,9 @@ const App = () => {
             onTheme={setTheme}
             onLocale={setLocale}
             onRegions={setRegions}
+            // An import can leave out the chosen person.
+            startId={family.byId.has(startId) ? startId : ""}
+            onStart={setStartId}
             showIssues={showIssues}
             onShowIssues={setShowIssues}
             onClose={() => setDialog("")}

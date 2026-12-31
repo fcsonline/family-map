@@ -232,3 +232,53 @@ export const PersonFinder = ({
     </div>
   );
 };
+
+export const Field = ({ label, children }) => {
+  const id = useId();
+  return (
+    <div className="field">
+      <label id={`${id}-label`} htmlFor={id}>
+        {label}
+      </label>
+      {children(id)}
+    </div>
+  );
+};
+
+// Holds the ID of one person, or "" for nobody.
+export const PersonField = ({ label, value, options, onChange, placeholder }) => {
+  const { t, family } = useApp();
+  const person = family.byId.get(value);
+  return (
+    <Field label={label}>
+      {(id) =>
+        value ? (
+          <div className="picked">
+            <PersonChip
+              id={id}
+              person={person || { id: value, name: value }}
+              onClick={() => onChange("")}
+              title={t("clear")}
+            />
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => onChange("")}
+              aria-label={`${t("clear")}: ${label}`}
+            >
+              <LuX />
+            </button>
+          </div>
+        ) : (
+          <PersonFinder
+            inputId={id}
+            label={label}
+            people={options}
+            placeholder={placeholder || t("pickPerson")}
+            onPick={(picked) => onChange(picked.id)}
+          />
+        )
+      }
+    </Field>
+  );
+};
