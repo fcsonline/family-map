@@ -10,6 +10,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Photos for each person, with tagged faces. Point at the picture (or tap it) to see the tags, or at a name to see just that one. Click a tag to go to that person.
 - Slideshow: all the photos in fullscreen, oldest first, moving on by themselves, with their place, date and people. It is in the "View" menu, together with time travel and printing (on small screens, all of them are in "More").
 - Historical events each person lived through (world, Spain, Catalonia; choose them in Settings). Each one links to Wikipedia. To add events, edit `src/events.js` and `src/wikipedia.js`.
+- Choose in Settings who the tree is centered on when the app opens. Each browser remembers its own choice. Without one, it shows the whole tree, or its middle if it does not fit. Links to a person still open that person.
 - Time travel: move through the years to see who was alive and what happened. Follow one person to go from their birth to their death (or today), with their age and what happened in their family.
 - Opens read-only. Use the lock button in the top bar to allow editing. This prevents accidental changes; it is not a password.
 - Family in numbers: totals, records, births by decade, common places and names, and what is still missing.

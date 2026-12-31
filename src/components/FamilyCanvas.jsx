@@ -134,7 +134,7 @@ const nodeTypes = { person: PersonCard, meeting: MeetingPoint };
 const edgeTypes = { family: FamilyLine };
 const MEETING = 12;
 
-const Canvas = ({ family, theme, selectedId, onSelect, onMenu, panelWidth, controlsRef }) => {
+const Canvas = ({ family, theme, selectedId, startId, onSelect, onMenu, panelWidth, controlsRef }) => {
   const { t } = useApp();
   const flow = useReactFlow();
   const rootRef = useRef(null);
@@ -202,9 +202,15 @@ const Canvas = ({ family, theme, selectedId, onSelect, onMenu, panelWidth, contr
     [flow, panelWidth],
   );
 
-  // Show everybody at first, unless the screen is too small to read them:
-  // then start next to whoever is closest to the middle of the tree.
+  // Start at the person chosen in Settings. Without one, show everybody, unless
+  // the screen is too small to read them: then start next to whoever is closest
+  // to the middle of the tree.
   const showStart = async () => {
+    const chosen = layout.positions.get(startId);
+    if (chosen) {
+      centerOn(chosen, 0.85, 0);
+      return;
+    }
     await showAll(0);
     if (flow.getViewport().zoom >= 0.4) return;
     const all = [...layout.positions.values()];

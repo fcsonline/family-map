@@ -4,12 +4,22 @@ import { PERSON_FIELDS } from "../../shared/people.js";
 import { buildDate, commitSha, dataMode, repoUrl, withBasePath } from "../config";
 import { LOCALES, REGIONS } from "../events";
 import { useApp } from "../ui";
-import { Dialog } from "./Common";
+import { Dialog, PersonField } from "./Common";
 
 const languages = ["English", "Español", "Català", "Português"];
 
-export const SettingsDialog = ({ theme, onTheme, onLocale, onRegions, showIssues, onShowIssues, onClose }) => {
-  const { t, locale, regions } = useApp();
+export const SettingsDialog = ({
+  theme,
+  onTheme,
+  onLocale,
+  onRegions,
+  startId,
+  onStart,
+  showIssues,
+  onShowIssues,
+  onClose,
+}) => {
+  const { t, locale, regions, family } = useApp();
   return (
     <Dialog title={t("settings")} onClose={onClose}>
       <div className="field">
@@ -45,6 +55,15 @@ export const SettingsDialog = ({ theme, onTheme, onLocale, onRegions, showIssues
           ))}
         </div>
       </fieldset>
+      {family.people.length > 0 && (
+        <PersonField
+          label={t("startPerson")}
+          placeholder={t("startPersonHint")}
+          value={startId}
+          options={family.people}
+          onChange={onStart}
+        />
+      )}
       <fieldset className="field">
         <legend>{t("historyFrom")}</legend>
         {REGIONS.map((region) => (

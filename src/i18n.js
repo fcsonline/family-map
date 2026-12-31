@@ -223,6 +223,8 @@ export const messages = {
   themeSystem: ["Same as device", "Como el dispositivo", "Com el dispositiu", "Igual ao dispositivo"],
   themeLight: ["Light", "Claro", "Clar", "Claro"],
   themeDark: ["Dark", "Oscuro", "Fosc", "Escuro"],
+  startPerson: ["When opening, center the tree on", "Al abrir, centrar el árbol en", "En obrir, centra l'arbre en", "Ao abrir, centralizar a árvore em"],
+  startPersonHint: ["Nobody in particular: type a name", "Nadie en concreto: escribe un nombre", "Ningú en concret: escriu un nom", "Ninguém em especial: digite um nome"],
   historyFrom: ["Historical events from", "Hechos históricos de", "Fets històrics de", "Fatos históricos de"],
   region_world: ["The world", "El mundo", "El món", "Mundo"],
   region_spain: ["Spain", "España", "Espanya", "Espanha"],
