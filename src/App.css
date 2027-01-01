@@ -1622,6 +1622,68 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* Coming up */
+
+.coming-month {
+  display: grid;
+  gap: 8px;
+}
+
+.coming-month h3 {
+  font-size: 18px;
+}
+
+.coming-month h3::first-letter {
+  text-transform: uppercase;
+}
+
+.coming-month ol {
+  display: grid;
+  gap: 4px;
+  margin: 0 -8px;
+}
+
+.coming {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.coming.is-today {
+  background: var(--leaf-soft);
+}
+
+.coming-date {
+  display: grid;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.coming-day {
+  color: var(--ink);
+  font: 600 20px/1.1 var(--display);
+}
+
+.is-today .coming-date {
+  color: var(--leaf);
+  font-weight: 600;
+}
+
+.coming-kind {
+  padding: 4px 6px 0;
+  font-weight: 600;
+}
+
+.coming-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
 /* Family in numbers */
 
 .totals {

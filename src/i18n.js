@@ -205,6 +205,13 @@ export const messages = {
   statsOf: ["{count} of {total}", "{count} de {total}", "{count} de {total}", "{count} de {total}"],
   statsMore: ["and {count} more", "y {count} más", "i {count} més", "e mais {count}"],
 
+  comingUp: ["Coming up", "Próximas fechas", "Properes dates", "Próximas datas"],
+  comingToday: ["Today", "Hoy", "Avui", "Hoje"],
+  comingBirthday: ["Turns {age}", "Cumple {age}", "En fa {age}", "Faz {age}"],
+  comingAnniversary: ["Anniversary: {years}", "Aniversario: {years}", "Aniversari de la unió: {years}", "Aniversário de união: {years}"],
+  comingEmpty: ["No birthdays or anniversaries to show yet. They appear here when living people have a full birth date, or couples a full union date: day, month and year.", "Aún no hay cumpleaños ni aniversarios que mostrar. Aparecen aquí cuando las personas con vida tienen la fecha de nacimiento completa, o las parejas la de su unión: día, mes y año.", "Encara no hi ha aniversaris per mostrar. Surten aquí quan les persones amb vida tenen la data de naixement completa, o les parelles la de la seva unió: dia, mes i any.", "Ainda não há aniversários para mostrar. Eles aparecem aqui quando as pessoas em vida têm a data de nascimento completa, ou os casais a da sua união: dia, mês e ano."],
+  comingLeftOut: ["People left out because their birth date is missing or incomplete: {count}", "Personas que no aparecen porque su fecha de nacimiento falta o está incompleta: {count}", "Persones que no surten perquè la seva data de naixement falta o és incompleta: {count}", "Pessoas que não aparecem porque a data de nascimento falta ou está incompleta: {count}"],
+
   changes: ["Recent changes", "Cambios recientes", "Canvis recents", "Alterações recentes"],
   changesEmpty: ["Nothing has changed yet. From now on, what is added, edited or deleted shows here.", "Aún no hay cambios. A partir de ahora, lo que se añada, edite o elimine aparecerá aquí.", "Encara no hi ha canvis. A partir d'ara, el que s'afegeixi, editi o elimini sortirà aquí.", "Ainda não há alterações. A partir de agora, o que for adicionado, editado ou excluído aparecerá aqui."],
   changesFailed: ["The changes could not be loaded.", "No se pudieron cargar los cambios.", "No s'han pogut carregar els canvis.", "Não foi possível carregar as alterações."],

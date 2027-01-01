@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import {
+  LuCake,
   LuChartColumn,
   LuChevronDown,
   LuClock,
@@ -64,7 +65,7 @@ const Menu = ({ label, icon: TriggerIcon = LuEllipsis, isActive = false, items }
   );
 };
 
-export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onStats, onChanges, isTimeOpen, onTime, onImport, onExport, onExportPdf, onPrint, onSettings, onStorage, onAbout }) => {
+export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdit, onLock, onSlideshow, onComingUp, onStats, onChanges, isTimeOpen, onTime, onImport, onExport, onExportPdf, onPrint, onSettings, onStorage, onAbout }) => {
   const { t, family, selectPerson } = useApp();
   // Ways to look at the family. Small screens have no room for a second menu.
   const views = [
@@ -119,6 +120,7 @@ export const TopBar = ({ searchRef, onSearch, onAdd, onQuickEdit, isWide, canEdi
         <Menu
           items={[
             ...(isWide ? [] : views),
+            { key: "comingUp", icon: LuCake, onClick: onComingUp },
             { key: "stats", icon: LuChartColumn, onClick: onStats },
             { key: "changes", icon: LuClock, onClick: onChanges },
             ...(canEdit && family.people.length
