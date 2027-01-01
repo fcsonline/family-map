@@ -472,10 +472,14 @@ app.post("/api/enhance", async (req, res) => {
     res.status(413).json({ error: "The text is too long", code: "enhance-long" });
     return;
   }
+  // Cancelling in the browser closes the connection.
+  const cancel = new AbortController();
+  res.on("close", () => cancel.abort());
   try {
     const people = (await all("SELECT * FROM people ORDER BY id")).map(normalizePerson);
     const examples = pickExamples(people, id);
-    res.json({ text: await enhance({ text, name: String(name || ""), examples }) });
+    const details = { text, name: String(name || ""), examples, cancelled: cancel.signal };
+    res.json({ text: await enhance(details) });
   } catch (error) {
     res.status(error.status || 500).json({ error: error.message, code: error.code });
   }

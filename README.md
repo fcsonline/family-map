@@ -20,7 +20,7 @@ A React + React Flow family tree viewer with cloud or self-hosted persistence.
 - Date and place of each union (wedding, engagement or moving in together), under the partner in someone's panel. Knowing only the year is fine. They also show in the timeline of each partner, in time travel and in the PDF, and in the tree when pointing at the circle that joins the two.
 - Birth and union places open in Google Maps.
 - Fill in details: go through the people who lack a birth date, birth place, portrait or description one by one, saving as you press Next. It is in the "More" menu when editing is unlocked.
-- Enhance a description with AI: Claude rewrites it in the style of the other descriptions, without adding facts, for you to check before saving. Only with your own server and a Claude API key ([how to set it up](#enhance-descriptions-with-ai)).
+- Enhance a description with AI: Claude improves the writing in the style of the other descriptions, without adding facts, and links the institutions, companies, schools and projects it mentions, for you to check before saving. Only with your own server and a Claude API key ([how to set it up](#enhance-descriptions-with-ai)).
 - English, Spanish, Catalan and Portuguese; light and dark themes; works on phones.
 - About: project name, source code, commit and build date of the running version, in the "More" menu.
 - Export everything (people and photos) as a ZIP file, CSV import, and printing.
@@ -90,7 +90,11 @@ ANTHROPIC_API_KEY=sk-ant-...
 With `docker run`, add `-e ANTHROPIC_API_KEY`. Without a key the button is not shown.
 
 - Pressing the button sends the text, the person's name and up to six other descriptions, as examples of style, to Anthropic. Nothing is sent before that. The model used requires Anthropic to keep requests for 30 days.
-- Every use is charged to your key. Anyone who can open the app can use it, so set a spending limit in the Claude Console if the app is open to the internet.
+- To find links, Claude searches the web for the institutions and projects in the text, up to five times per use. It is told to search only for their names, plus a town or field when needed, and never for relatives, dates or sentences of the text. That is an instruction to the model, not a guarantee.
+- A new link is kept only if its address was in the search results or in your text; otherwise only its words stay. Your own links are kept as long as their words are still in the text. Check where the links go before saving.
+- Web search must be allowed in the [Claude Console](https://platform.claude.com/settings/capabilities). If it is not, or a search fails, you still get the better text, without new links.
+- It can take a minute, and stops after three minutes. "Cancel" leaves your text as it was; what Claude had already done may still be charged.
+- Every use is charged to your key: the tokens, which include the search results Claude reads, and on top of them each search ($10 per 1,000 searches in January 2027, so at most $0.05 per use). Anyone who can open the app can use it, so set a spending limit in the Claude Console if the app is open to the internet.
 - The instructions for Claude are in `PROMPT`, in `server/enhance.js`.
 
 ## Export and import

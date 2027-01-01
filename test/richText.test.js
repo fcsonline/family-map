@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanUrl, parseRichText, writeRichText } from "../src/richText.js";
+import { cleanUrl, parseRichText, writeRichText } from "../shared/richText.js";
 
 const run = (text, format = {}) => ({ text, bold: false, italic: false, href: "", ...format });
 

@@ -6,7 +6,7 @@ import { formatDate, formatLifespan, getAgeYears, getLife, getYearFromDate } fro
 import { historyBetween, lifeEvents } from "./events.js";
 import { byBirth } from "./family.js";
 import { CARD, layoutFamily } from "./familyLayout.js";
-import { parseRichText } from "./richText.js";
+import { parseRichText } from "../shared/richText.js";
 import { formatPhotoDate, sortByDate, sortKey } from "./slideshow.js";
 import { familyStats } from "./stats.js";
 
