@@ -4,6 +4,7 @@ import { EXPORT_FILENAME } from "../shared/export.js";
 import { joinIds, readUnions, splitIds, withUnion } from "../shared/people.js";
 import "./App.css";
 import { ChangesDialog } from "./components/ChangesDialog";
+import { ComingUpDialog } from "./components/ComingUpDialog";
 import {
   AboutDialog,
   ConfirmDialog,
@@ -546,6 +547,7 @@ const App = () => {
           onSlideshow={() =>
             photos.length ? setDialog("slideshow") : notify(t("slideshowEmpty"))
           }
+          onComingUp={() => setDialog("comingUp")}
           onStats={() => setDialog("stats")}
           onChanges={() => setDialog("changes")}
           isTimeOpen={year !== null}
@@ -686,6 +688,15 @@ const App = () => {
         {dialog === "slideshow" && photos.length > 0 && (
           <Slideshow
             photos={photos}
+            onClose={() => setDialog("")}
+            onSelect={(id) => {
+              setDialog("");
+              selectPerson(id);
+            }}
+          />
+        )}
+        {dialog === "comingUp" && (
+          <ComingUpDialog
             onClose={() => setDialog("")}
             onSelect={(id) => {
               setDialog("");
