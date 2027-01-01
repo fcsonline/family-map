@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LuBold, LuItalic, LuLink, LuSparkles } from "react-icons/lu";
-import { cleanUrl, parseRichText, writeRichText } from "../richText";
+import { cleanUrl, parseRichText, writeRichText } from "../../shared/richText.js";
 import { useApp } from "../ui";
 
 export const RichText = ({ text }) => {
@@ -208,6 +208,12 @@ export const RichTextEditor = ({
     setOriginal(before);
   };
 
+  const cancelEnhance = () => {
+    enhancingRef.current.abort();
+    flushSync(() => setIsEnhancing(false));
+    rootRef.current.focus();
+  };
+
   const openLink = () => {
     const selection = window.getSelection();
     if (!rootRef.current.contains(selection.anchorNode)) {
@@ -379,7 +385,14 @@ export const RichTextEditor = ({
       />
       {features.enhance && (
         <div className="rich-status" role="status">
-          {isEnhancing && t("enhancing")}
+          {isEnhancing && (
+            <>
+              {t("enhancing")}
+              <button type="button" className="text-button" onClick={cancelEnhance}>
+                {t("cancel")}
+              </button>
+            </>
+          )}
           {original !== null && (
             <>
               {t("enhanced")}
